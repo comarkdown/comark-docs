@@ -54,7 +54,7 @@
     "@iconify-json/vscode-icons": "^1.2.99",
     "@nuxt/icon": "^2.6.3",
     "@nuxt/kit": "^4.6.4",
-    "@nuxt/ui": "~4.12.2",
+    "@nuxt/ui": "^4.13.1",
     "@nuxtjs/mcp-toolkit": "^0.24.3",
     "@nuxtjs/robots": "^7.0.2",
     "@nuxtjs/sitemap": "^9.1.0",

@@ -64,6 +64,9 @@ export default defineNuxtConfig({
       ],
     },
   },
+  // The Fonts devtools tab loads devframe, which needs h3 v2, and `nuxt dev` crashes where h3 is kept on v1
+  // (this workspace and comark-content override it to v1).
+  fonts: { devtools: false },
   ogImage: { zeroRuntime: false },
   icon: {
     provider: 'server',
