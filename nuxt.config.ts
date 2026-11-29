@@ -14,6 +14,11 @@ export default defineNuxtConfig({
     // `modules/` dir and dedupes by file path, so the extension is what keeps these from installing twice.
     resolve('./modules/config/index.ts'),
     resolve('./modules/css.ts'),
+    // Nuxt UI installs `@nuxt/icon` by name, which resolves from the app, but its `Icon` imports the icon runtime
+    // from its own copy. When the app hoists another version, the two disagree: Nuxt UI 4.13's runtime (icon 2.6)
+    // imports `#build/nuxt-icon-svg`, a template icon 2.5 never registers, and every page answers 500 in dev.
+    // Installing the copy Nuxt UI resolves keeps them the same; Nuxt UI then finds the module already installed.
+    resolveModulePath('@nuxt/icon', { from: resolveModulePath('@nuxt/ui', { from: import.meta.url }) }),
     '@nuxt/ui',
     '@comark/vue',
     '@nuxtjs/robots',
