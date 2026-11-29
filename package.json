@@ -52,6 +52,7 @@
     "@iconify-json/simple-icons": "^1.2.102",
     "@iconify-json/unjs": "^1.2.4",
     "@iconify-json/vscode-icons": "^1.2.99",
+    "@nuxt/icon": "^2.6.3",
     "@nuxt/kit": "^4.6.4",
     "@nuxt/ui": "~4.12.2",
     "@nuxtjs/mcp-toolkit": "^0.24.3",
