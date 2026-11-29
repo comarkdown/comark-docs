@@ -23,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+      # One copy of each package: two @nuxt/icon copies once split the icon module from the runtime Nuxt UI imports.
+      - run: pnpm dedupe --check
       # Lint and unit tests need no generated types, so they run before `prepare`
       # and fail fast.
       - run: pnpm lint
