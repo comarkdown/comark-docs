@@ -4,6 +4,7 @@ import { createResolver } from 'nuxt/kit'
 import { LAYER_ICON_COLLECTIONS, layerIconAliases } from './utils/icons'
 
 const { resolve } = createResolver(import.meta.url)
+const NUXT_UI = resolveModulePath('@nuxt/ui', { from: import.meta.url })
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-06-09',
@@ -14,12 +15,13 @@ export default defineNuxtConfig({
     // `modules/` dir and dedupes by file path, so the extension is what keeps these from installing twice.
     resolve('./modules/config/index.ts'),
     resolve('./modules/css.ts'),
-    // Nuxt UI installs `@nuxt/icon` by name, which resolves from the app, but its `Icon` imports the icon runtime
-    // from its own copy. When the app hoists another version, the two disagree: Nuxt UI 4.13's runtime (icon 2.6)
-    // imports `#build/nuxt-icon-svg`, a template icon 2.5 never registers, and every page answers 500 in dev.
-    // Installing the copy Nuxt UI resolves keeps them the same; Nuxt UI then finds the module already installed.
-    resolveModulePath('@nuxt/icon', { from: resolveModulePath('@nuxt/ui', { from: import.meta.url }) }),
-    '@nuxt/ui',
+    // Nuxt UI and @nuxt/icon by path, not by name: a module name resolves from the app, while the layer's own
+    // components import `@nuxt/ui/...` and Nuxt UI's `Icon` imports the icon runtime from the copies installed
+    // here. When the app hoists other versions, the module that writes the `#build` templates and the runtime that
+    // reads them disagree (`useImage` missing from `#build/ui-image-component`, `#build/nuxt-icon-svg` not found).
+    // Nuxt UI then finds @nuxt/icon already installed instead of resolving its own by name.
+    resolveModulePath('@nuxt/icon', { from: NUXT_UI }),
+    NUXT_UI,
     '@comark/vue',
     '@nuxtjs/robots',
     '@nuxtjs/sitemap',
