@@ -14,7 +14,11 @@ export default defineNuxtConfig({
     // `modules/` dir and dedupes by file path, so the extension is what keeps these from installing twice.
     resolve('./modules/config/index.ts'),
     resolve('./modules/css.ts'),
-    '@nuxt/ui',
+    // By path from this layer: a module name in a layer's `modules` resolves from the app, which can hoist other
+    // versions than the ones the layer's components and Nuxt UI's runtime import, and their `#build` templates
+    // then disagree. @nuxt/icon goes first so Nuxt UI finds it installed instead of resolving its own.
+    resolveModulePath('@nuxt/icon', { from: import.meta.url }),
+    resolveModulePath('@nuxt/ui', { from: import.meta.url }),
     '@comark/vue',
     '@nuxtjs/robots',
     '@nuxtjs/sitemap',
@@ -60,6 +64,9 @@ export default defineNuxtConfig({
       ],
     },
   },
+  // The Fonts devtools tab loads devframe, which needs h3 v2, and `nuxt dev` crashes where h3 is kept on v1
+  // (this workspace and comark-content override it to v1).
+  fonts: { devtools: false },
   ogImage: { zeroRuntime: false },
   icon: {
     provider: 'server',
