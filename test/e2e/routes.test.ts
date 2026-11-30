@@ -20,6 +20,12 @@ describe('pages', () => {
   })
 
   // The sitemap protocol requires absolute URLs, on the canonical origin rather than the serving host.
+  // The link and the dates are built from the page's file name, extension included.
+  it('links each page to its file on GitHub', async () => {
+    const html = await fetchPath(INTRO_PAGE.path).then((res) => res.text())
+    expect(html).toMatch(/\/edit\/[^/"]+\/playground\/content\/1\.getting-started\/1\.introduction\.md"/)
+  })
+
   it('lists absolute URLs on the site origin', () => {
     const offsite = locs.filter((loc) => !loc.startsWith(`${SITE_URL}/`))
     expect(offsite).toEqual([])
@@ -63,6 +69,13 @@ describe('agent routes', () => {
   ])('%s responds', async (path) => {
     const { response, failure } = await fetchWithFailure(path)
     expect(response.status, failure).toBe(200)
+  })
+
+  it('dates every page of the RSS feed from git', async () => {
+    const rss = await fetchPath('/rss.xml').then((res) => res.text())
+    const items = rss.match(/<item>[\s\S]*?<\/item>/g) ?? []
+    expect(items.length).toBeGreaterThan(5)
+    expect(items.filter((item) => !item.includes('<pubDate>'))).toEqual([])
   })
 
   // Cached routes answer with a redirect to the `/raw` twin rather than a rewrite.

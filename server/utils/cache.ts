@@ -17,11 +17,10 @@ function runtimeCacheDriver(base: string, ttl?: number): Driver {
  * Bump when content parser/plugin configuration, relevant parser dependencies, or cached derived
  * data changes. Keeping this explicit lets unrelated deployments reuse immutable content artifacts.
  */
-export const CONTENT_PARSER_VERSION = 'v6'
+export const CONTENT_PARSER_VERSION = 'v7'
 
 /** The parser version, plus a hash of the site's `comarkDocs.highlighter` when it sets one. */
-function parserVersion(): string {
-  const { highlighterVersion } = useRuntimeConfig().docs
+function parserVersion(highlighterVersion = useRuntimeConfig().docs.highlighterVersion): string {
   return highlighterVersion ? `${CONTENT_PARSER_VERSION}-${highlighterVersion}` : CONTENT_PARSER_VERSION
 }
 
@@ -31,20 +30,20 @@ function parserVersion(): string {
 const IMMUTABLE_TTL = 60 * 60 * 24
 
 /**
- * Comark cache: index, parsed bodies and artifacts of every commit.
+ * Comark cache: index, parsed bodies and artifacts of every commit, and the live commit Nuxt Content serves.
  * Base namespace is per parser version and keys are per-sha.
  */
-export function contentCacheDriver(): Driver {
-  return runtimeCacheDriver(`content:${parserVersion()}`, IMMUTABLE_TTL)
+export function contentCacheDriver(highlighterVersion: string): Driver {
+  return runtimeCacheDriver(`content:${parserVersion(highlighterVersion)}`, IMMUTABLE_TTL)
 }
 
 /**
- * Shared driver backing branch pointers and preview authorization decisions (`github.ts`).
+ * Shared driver backing `/tree/:branch` pointers and preview authorization decisions (`github.ts`).
  * The branch is mutable, so the TTL is bounded.
  *
  * TODO: Vercel Runtime Cache is **regional**, not global (https://vercel.com/docs/caching/runtime-cache):
  * It assumes Functions run in a single region.
- * Multi-region would confine the webhook's forced refresh to its region (others self-heal on TTL)
+ * Multi-region would confine the webhook's move of the production commit (in `contentCacheDriver()`) to its region.
  * We should reach for a globally replicated store (e.g. Edge Config).
  */
 export function refCacheDriver(ttl: number): Driver {

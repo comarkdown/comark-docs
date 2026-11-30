@@ -1,4 +1,4 @@
-import type { DocsContent } from './content'
+import type { ContentInstance } from '@nuxt/content/server'
 
 interface SearchSection {
   id: string
@@ -17,18 +17,9 @@ interface SearchSection {
 const SEARCH_SECTIONS_KEY = 'search-sections'
 
 /**
- * Drop the cached index — the one case the per-SHA namespace can't cover: in dev the default
- * instance watches the working tree, so content changes under a stable ref. Called from
- * `watch:file:update`.
- */
-export function invalidateSearchSections(content: DocsContent): void {
-  void content.cache.invalidate(SEARCH_SECTIONS_KEY).catch(() => {})
-}
-
-/**
  * Keyword-score the search index against `query` and return the best sections.
  */
-export async function searchDocSections(content: DocsContent, query: string, limit = 10): Promise<SearchSection[]> {
+export async function searchDocSections(content: ContentInstance, query: string, limit = 10): Promise<SearchSection[]> {
   const sections = await buildSearchSections(content)
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
 
@@ -50,7 +41,7 @@ export async function searchDocSections(content: DocsContent, query: string, lim
 }
 
 /** Walk every document's AST, one section per heading — the shape `UContentSearch` takes as `files`. */
-export async function buildSearchSections(content: DocsContent): Promise<SearchSection[]> {
+export async function buildSearchSections(content: ContentInstance): Promise<SearchSection[]> {
   const cached = await content.cache.get<SearchSection[]>(SEARCH_SECTIONS_KEY)
   if (cached) return cached
 
@@ -60,7 +51,7 @@ export async function buildSearchSections(content: DocsContent): Promise<SearchS
   return sections
 }
 
-async function collectSearchSections(content: DocsContent): Promise<SearchSection[]> {
+async function collectSearchSections(content: ContentInstance): Promise<SearchSection[]> {
   const docs = await content.list()
   const sections: SearchSection[] = []
 

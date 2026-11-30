@@ -1,11 +1,12 @@
-import type { DocsContent } from './content'
+import type { ContentInstance } from '@nuxt/content/server'
+import { content } from '../content'
 
 // Preview instances for `/blob/:sha`, `/tree/:branch` and `/pr/:number`.
-const previews = new Map<string, DocsContent>()
+const previews = new Map<string, ContentInstance>()
 
 const MAX_PREVIEW_INSTANCES = 8
 
-function getPreviewContent(sha: string): DocsContent {
+function getPreviewContent(sha: string): ContentInstance {
   const existing = previews.get(sha)
   if (existing) {
     previews.delete(sha)
@@ -13,7 +14,7 @@ function getPreviewContent(sha: string): DocsContent {
     return existing
   }
 
-  const instance = contentAt(sha)
+  const instance = content.withRef(sha)
   previews.set(sha, instance)
 
   while (previews.size > MAX_PREVIEW_INSTANCES) {
@@ -28,18 +29,15 @@ function getPreviewContent(sha: string): DocsContent {
 }
 
 /**
- * Serve a preview request through the instance pinned to `sha`.
+ * Serve a preview request through the instance pinned to `sha`, or the live one when it serves `sha`.
  */
 export async function servePreview(event: Parameters<typeof toWebRequest>[0], sha: string, segment: string) {
   const request = toWebRequest(event)
   const url = new URL(request.url)
-  url.pathname = url.pathname.replace(segment, '')
+  // The content handler answers under `/__nuxt_content`.
+  url.pathname = url.pathname.replace(`/api/content${segment}`, '/__nuxt_content')
   const rewritten = new Request(url, request)
 
-  if (!getHeadSha() || sha === getHeadSha()) {
-    const instance = await getProdContent()
-    // Recheck after promise resolves.
-    if (sha === getHeadSha()) return instance.handler(rewritten)
-  }
-  return getPreviewContent(sha).handler(rewritten)
+  const live = await resolveContent(content)
+  return (live.ref === sha ? live : getPreviewContent(sha)).handler(rewritten)
 }

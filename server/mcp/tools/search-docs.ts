@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { content } from '../../content'
 
 export default defineMcpTool({
   description:
@@ -7,8 +8,7 @@ export default defineMcpTool({
     query: z.string().describe('Search terms, e.g. "github source" or "full text search"'),
   },
   handler: async ({ query }) => {
-    const content = await getProdContent()
-    const results = await searchDocSections(content, query)
+    const results = await searchDocSections(await resolveContent(content), query)
 
     if (!results.length) {
       return {

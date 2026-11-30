@@ -14,6 +14,7 @@ export default defineNuxtConfig({
     // `modules/` dir and dedupes by file path, so the extension is what keeps these from installing twice.
     resolve('./modules/config/index.ts'),
     resolve('./modules/css.ts'),
+    '@nuxt/content',
     '@nuxt/ui',
     '@comark/vue',
     '@nuxtjs/robots',
@@ -23,10 +24,11 @@ export default defineNuxtConfig({
     'nuxt-schema-org',
     '@nuxtjs/mcp-toolkit',
     'nuxt-llms',
-    'nuxt-workers',
     'nuxt-agent-discovery',
   ],
   ignore: ['content/**'],
+  // `server/content.ts` declares the content, served live at a commit chosen at runtime.
+  content: { mode: 'server-only', compatibilityVersion: 4 },
   components: [
     // Markdown components keep the name Markdown addresses them by: `CodeExplorer`, not `ContentCodeExplorer`.
     // Not global: the pages pass them to `MarkdownDocument` themselves (see `app/utils/content-components.ts`).
@@ -82,8 +84,6 @@ export default defineNuxtConfig({
         'comark-docs > ai > @ai-sdk/gateway > @vercel/oidc',
         'js-yaml'
       ],
-      // Pre-bundling would break the wasm/worker assets sqlite loads relative to its module URL.
-      exclude: ['@sqlite.org/sqlite-wasm'],
     },
   },
   llms: {

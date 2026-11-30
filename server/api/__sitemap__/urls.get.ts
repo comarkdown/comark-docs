@@ -1,9 +1,9 @@
 import type { NavigationItem } from 'comark-content'
+import { content } from '../../content'
 
 /** Sitemap source for `@nuxtjs/sitemap`. */
 export default defineEventHandler(async () => {
-  const content = await getProdContent()
-  const navigation = await content.navigation()
+  const navigation = await (await resolveContent(content)).navigation()
 
   const urls: string[] = ['/', '/logos']
   const collect = (items: NavigationItem[]) => {

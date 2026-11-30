@@ -34,15 +34,4 @@ describe('resolveContentSha', () => {
     await expect(resolveContentSha('test/cache-key', 'api/content')).resolves.toBe('api-sha')
     expect(fetch).toHaveBeenCalledTimes(2)
   })
-
-  it('can refresh a cached content revision for the push webhook', async () => {
-    const fetch = vi.fn().mockResolvedValueOnce(commits('before')).mockResolvedValueOnce(commits('after'))
-    vi.stubGlobal('fetch', fetch)
-
-    await expect(resolveContentSha('test/refresh', 'docs/content')).resolves.toBe('before')
-    await expect(resolveContentSha('test/refresh', 'docs/content')).resolves.toBe('before')
-    await expect(resolveContentSha('test/refresh', 'docs/content', { refresh: true })).resolves.toBe('after')
-    await expect(resolveContentSha('test/refresh', 'docs/content')).resolves.toBe('after')
-    expect(fetch).toHaveBeenCalledTimes(2)
-  })
 })

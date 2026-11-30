@@ -2,6 +2,7 @@ import { verify } from '@octokit/webhooks-methods'
 import { rawUrl } from '#agent-discovery'
 import { DEFAULT_CONTENT_NAME } from 'comark-content'
 import { waitUntil } from '@vercel/functions'
+import { content } from '../content'
 
 /** Each re-render hits this same deployment, so the ceiling is about not stampeding ourselves. */
 const REVALIDATE_CONCURRENCY = 8
@@ -49,9 +50,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const payload = JSON.parse(raw) as GitHubPushPayload
-  const branch = targetBranch()
-  const contentDir = docs.contentDir
-  const expectedRef = `refs/heads/${branch}`
+  const expectedRef = `refs/heads/${targetBranch()}`
 
   const repo = githubRepo()
   if (payload.repository?.full_name && payload.repository.full_name !== repo) {
@@ -64,8 +63,9 @@ export default defineEventHandler(async (event) => {
     return { ok: true, skipped: 'non-target-branch', expected: expectedRef, received: payload.ref }
   }
 
-  const changes = changesForPush(contentDir, payload.commits ?? [])
-  if (!changes.upserted.length && !changes.removed.length && !changes.navTouched) {
+  // Moves production to the last commit touching the content directory, and compares it with the one served before.
+  const { from, to, changed, removed, navigation } = await timings.time('revalidate', () => revalidateContent(content))
+  if (from === to) {
     return { ok: true, skipped: 'no-content-changes' }
   }
 
@@ -83,34 +83,17 @@ export default defineEventHandler(async (event) => {
     byReason.set(reason, paths)
   }
 
-  // Diffed against the live prod instance, already warm
-  const { headSha, newItems, pagePaths, navChanged } = await timings.time('rebuild', async () => {
-    const outdated = await getProdContent()
-    await outdated.init()
-    const oldItems = { ...(await outdated.manifest()).items }
-
-    // Refresh the content SHA
-    const headSha = await resolveContentSha(branch, contentDir, { refresh: true })
-
-    // Throwaway instance: the diff needs the index only.
-    // It lands in the commit's cache namespace to be reused by the prod warm below.
-    const fresh = contentAt(headSha)
-    await fresh.init()
-    const newItems = (await fresh.manifest()).items
-    await fresh.dispose()
-
-    return { headSha, newItems, ...diffContent(changes, oldItems, newItems) }
-  })
-
-  for (const path of pagePaths) {
+  // A removed page is purged too, so it stops being served.
+  for (const path of [...changed, ...removed]) {
     addPath('page', path)
     addPath('payload', payloadUrlForPage(path, buildId))
     addPath('raw', rawPathFor(path))
   }
 
   // Navigation renders on every page, so a change to it re-renders all of them.
-  if (navChanged) {
-    for (const item of Object.values(newItems)) {
+  if (navigation) {
+    const { items } = await (await resolveContent(content)).manifest()
+    for (const item of Object.values(items)) {
       if (item.meta.kind !== 'document') continue
       addPath('nav', item.path)
       addPath('nav', payloadUrlForPage(item.path, buildId))
@@ -119,7 +102,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Per-commit search artifacts (ISR, immutable).
-  const artifactBase = `/api/content/blob/${headSha}`
+  const artifactBase = `/api/content/blob/${to}`
   const pathsToWarm = [`${artifactBase}/manifest.json`, `${artifactBase}/snapshot/${DEFAULT_CONTENT_NAME}.json`]
 
   // Any content change invalidates the global indexes: each is rebuilt from the whole tree.
@@ -128,26 +111,13 @@ export default defineEventHandler(async (event) => {
   }
 
   console.log(
-    `${tag} navChanged=${navChanged} ` +
-      `(upserted=${changes.upserted.length}, removed=${changes.removed.length}, navConfig=${changes.navTouched}) | ` +
+    `${tag} ${from?.slice(0, 7) ?? 'none'} -> ${to.slice(0, 7)} navigation=${navigation} ` +
+      `(changed=${changed.length}, removed=${removed.length}) | ` +
       `${pathsToPurge.size} to purge, ${pathsToWarm.length} to warm | ${timings.format()}`
   )
 
   logBreakdown(tag, byReason)
   for (const path of pathsToWarm) console.log(`${tag}   warm\t${path}`)
-
-  // Dev has no ISR cache to purge
-  if (import.meta.dev) {
-    return {
-      ok: true,
-      requestId,
-      deliveryId,
-      navChanged,
-      routes: routesBreakdown(byReason),
-      warm: pathsToWarm.length,
-      dev: true,
-    }
-  }
 
   const protocol = getRequestProtocol(event)
   const host = getRequestHost(event, { xForwardedHost: true })
@@ -207,8 +177,10 @@ export default defineEventHandler(async (event) => {
     ok: true,
     requestId,
     deliveryId,
-    navChanged,
-    manifest: { upserted: changes.upserted, removed: changes.removed },
+    from,
+    to,
+    navigation,
+    pages: { changed, removed },
     routes: routesBreakdown(byReason),
   }
 })

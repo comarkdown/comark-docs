@@ -2,6 +2,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { readArtifact } from 'comark-content'
 import { expectSelfContainedBundle } from '../server-bundle'
 
 const outputDir = fileURLToPath(new URL('../../playground/.vercel/output/', import.meta.url))
@@ -64,10 +65,10 @@ function filesIn(dir: string): string[] {
     .map((entry) => join(entry.parentPath, entry.name))
 }
 
-/** Nitro inlines each server asset as a raw chunk named after the asset, exporting its contents as a string. */
+/** Nitro inlines each server asset as a raw chunk named after the asset, exporting a content artifact as a string. */
 async function readRawAsset<T>(name: string): Promise<T> {
   const chunk = (await import(join(serverDir, 'chunks/raw', `${name}.mjs`))) as { default: string }
-  return JSON.parse(chunk.default) as T
+  return (await readArtifact(JSON.parse(chunk.default))) as T
 }
 
 describe('routing', () => {
@@ -113,8 +114,8 @@ describe('ISR', () => {
     expect(resolveFunction(path)?.expiration).toBe(expiration)
   })
 
-  // Answers that must reflect the request: the webhook, the assistant stream, MCP and the pinned head commit.
-  it.each(['/api/revalidate', '/api/assistant', '/api/content/head', '/mcp'])('%s is not cached', (path) => {
+  // Answers that must reflect the request: the webhook, the assistant stream, MCP, and the content at the commit served.
+  it.each(['/api/revalidate', '/api/assistant', '/api/content/head', '/__nuxt_content/navigation', '/mcp'])('%s is not cached', (path) => {
     const resolved = resolveFunction(path)
     expect(resolved?.dest).toBeDefined()
     expect(resolved?.expiration).toBeUndefined()
