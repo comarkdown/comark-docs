@@ -14,6 +14,11 @@ minimumReleaseAgeExclude:
   - comark-content
   - nuxt-agent-discovery
 
+# The comark pkg.pr.new builds depend on each other by URL.
+blockExoticSubdeps: false
+
 overrides:
   # Keep the workspace on a single h3 major (v1), matching comark-content.
   h3: ^1.15.11
+  # One comark copy: the comark-content build pins comark#633, from before the plugins left `comark/plugins/*`.
+  comark: https://pkg.pr.new/comarkdown/comark/comark@94d17f5

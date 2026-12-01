@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import rangi from 'comark/plugins/rangi'
+import rangi from '@comark/plugin-rangi'
 import { geistTheme } from '../../../../utils/geist'
 
 const props = defineProps<{

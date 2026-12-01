@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { parseMarkdown, type MarkdownDocument } from 'comark'
-import rangi from 'comark/plugins/rangi'
+import rangi from '@comark/plugin-rangi'
 import fs from 'comark-content/sources/fs'
 import forge from 'comark-content/sources/forge'
 import { geistTheme } from '../../../utils/geist.ts'
