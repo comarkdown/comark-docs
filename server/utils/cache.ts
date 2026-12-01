@@ -17,7 +17,7 @@ function runtimeCacheDriver(base: string, ttl?: number): Driver {
  * Bump when content parser/plugin configuration, relevant parser dependencies, or cached derived
  * data changes. Keeping this explicit lets unrelated deployments reuse immutable content artifacts.
  */
-export const CONTENT_PARSER_VERSION = 'v6'
+export const CONTENT_PARSER_VERSION = 'v7'
 
 /** The parser version, plus a hash of the site's `comarkDocs.highlighter` when it sets one. */
 function parserVersion(): string {
