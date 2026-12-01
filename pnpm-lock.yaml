@@ -173,6 +173,7 @@ settings:
 
 overrides:
   h3: ^1.15.11
+  comark: https://pkg.pr.new/comarkdown/comark/comark@94d17f5
 
 importers:
 
@@ -184,9 +185,15 @@ importers:
       '@ai-sdk/vue':
         specifier: ^4.0.173
         version: 4.0.173(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)
+      '@comark/plugin-beautiful-mermaid':
+        specifier: https://pkg.pr.new/comarkdown/comark/@comark/plugin-beautiful-mermaid@94d17f5
+        version: https://pkg.pr.new/comarkdown/comark/@comark/plugin-beautiful-mermaid@94d17f5(vue@3.5.46(typescript@6.0.3))
+      '@comark/plugin-rangi':
+        specifier: https://pkg.pr.new/comarkdown/comark/@comark/plugin-rangi@94d17f5
+        version: https://pkg.pr.new/comarkdown/comark/@comark/plugin-rangi@94d17f5
       '@comark/vue':
-        specifier: ^0.9.2
-        version: 0.9.2(@nuxt/kit@4.7.0(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.69.0)(vite@8.4.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))))(@nuxt/schema@4.7.0)(beautiful-mermaid@1.1.3)(rangi@2.2.0)(vue@3.5.46(typescript@6.0.3))
+        specifier: https://pkg.pr.new/comarkdown/comark/@comark/vue@94d17f5
+        version: https://pkg.pr.new/comarkdown/comark/@comark/vue@94d17f5(@nuxt/kit@4.7.0(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.69.0)(vite@8.4.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))))(@nuxt/schema@4.7.0)(vue@3.5.46(typescript@6.0.3))
       '@iconify-json/logos':
         specifier: ^1.2.20
         version: 1.2.20
@@ -257,11 +264,11 @@ importers:
         specifier: ^1.1.3
         version: 1.1.3
       comark:
-        specifier: ^0.9.2
-        version: 0.9.2(beautiful-mermaid@1.1.3)(rangi@2.2.0)
+        specifier: https://pkg.pr.new/comarkdown/comark/comark@94d17f5
+        version: https://pkg.pr.new/comarkdown/comark/comark@94d17f5
       comark-content:
-        specifier: ^0.6.2
-        version: 0.6.2(beautiful-mermaid@1.1.3)(forges@0.3.2)(rangi@2.2.0)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2)))
+        specifier: https://pkg.pr.new/comark-content@c245cc3
+        version: https://pkg.pr.new/comark-content@c245cc3(forges@0.3.2)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2)))
       defu:
         specifier: ^6.1.7
         version: 6.1.7
@@ -279,7 +286,7 @@ importers:
         version: 5.5.0
       nuxt-agent-discovery:
         specifier: ^0.8.2
-        version: 0.8.2(cbbd746a6c8ee2070c16b6c08da99064)
+        version: 0.8.2(806c089f5ed63f0acb8ff04c83ebaa96)
       nuxt-llms:
         specifier: ^0.3.2
         version: 0.3.2(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.69.0)(vite@8.4.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))
@@ -340,7 +347,7 @@ importers:
         version: 2.12.1(@opentelemetry/api@1.10.0)
       comark-linter:
         specifier: ^0.12.1
-        version: 0.12.1(comark@0.9.2(beautiful-mermaid@1.1.3)(rangi@2.2.0))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
+        version: 0.12.1(comark@https://pkg.pr.new/comarkdown/comark/comark@94d17f5)(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       es-module-lexer:
         specifier: ^3.0.4
         version: 3.0.4
@@ -567,25 +574,39 @@ packages:
   '@colordx/core@7.3.0':
     resolution: {integrity: sha512-LVzTTPhX7wpy7TkGjouA9zbbCBIw92RGm7ZQqSKFE0oYE3sMx2FGXz90eVpgw7k/+wrrY+qJ86nHXifZWMS5jA==}
 
-  '@comark/vue@0.9.2':
-    resolution: {integrity: sha512-6pVb087eSYmbCcVXnBN7Uewjh7+AuZihiqHZzmkyK2i8UvgRoaTXdECXof/orjAxDxt8HFndeBWFhk0A7prUaA==}
+  '@comark/plugin-beautiful-mermaid@https://pkg.pr.new/comarkdown/comark/@comark/plugin-beautiful-mermaid@94d17f5':
+    resolution: {integrity: sha512-Y1eizb+YmCcagpNeyU+X84Nxc12rhEd+YBiDkQtZoePDpPLBVdClv9n3WR1uYrelJJCr4BjSYvfs3LKBiINbrQ==, tarball: https://pkg.pr.new/comarkdown/comark/@comark/plugin-beautiful-mermaid@94d17f5}
+    version: 0.9.2
+    peerDependencies:
+      '@angular/core': '>=21.0.0 <23.0.0'
+      react: ^19.3.0
+      svelte: ^5.57.1
+      vue: ^3.5.43
+    peerDependenciesMeta:
+      '@angular/core':
+        optional: true
+      react:
+        optional: true
+      svelte:
+        optional: true
+      vue:
+        optional: true
+
+  '@comark/plugin-rangi@https://pkg.pr.new/comarkdown/comark/@comark/plugin-rangi@94d17f5':
+    resolution: {integrity: sha512-VtFdDohtqMeaebHmbZaoiY4ehAdQDYxm12hYzaxOfE08kVkLDMnu5ch2w+8uWI66DSvPFXpS60rYPIWNuxd4pA==, tarball: https://pkg.pr.new/comarkdown/comark/@comark/plugin-rangi@94d17f5}
+    version: 0.9.2
+
+  '@comark/vue@https://pkg.pr.new/comarkdown/comark/@comark/vue@94d17f5':
+    resolution: {integrity: sha512-ANDdd0CHQl1M4tgPCY4oAZd+tJmWE4CX8XHvhiqugSSGk1/13oxIeFq9vjkOarHRLp5xASwfrb8RxysWCSR9WA==, tarball: https://pkg.pr.new/comarkdown/comark/@comark/vue@94d17f5}
+    version: 0.9.2
     peerDependencies:
       '@nuxt/kit': ^4.6.3
       '@nuxt/schema': ^4.6.3
-      beautiful-mermaid: ^1.1.3
-      katex: ^0.19.1
-      shiki: ^4.6.0
       vue: ^3.5.43
     peerDependenciesMeta:
       '@nuxt/kit':
         optional: true
       '@nuxt/schema':
-        optional: true
-      beautiful-mermaid:
-        optional: true
-      katex:
-        optional: true
-      shiki:
         optional: true
 
   '@csstools/css-tokenizer@4.0.2':
@@ -3411,8 +3432,9 @@ packages:
   colortranslator@5.0.0:
     resolution: {integrity: sha512-Z3UPUKasUVDFCDYAjP2fmlVRf1jFHJv1izAmPjiOa0OCIw1W7iC8PZ2GsoDa8uZv+mKyWopxxStT9q05+27h7w==}
 
-  comark-content@0.6.2:
-    resolution: {integrity: sha512-LqWmTQYHCHwlWolCVad0ErzBWNiJxQdWRC8m5+z/htOB6YrVpuIScCicoMh3Yk9tPnNWQyVQd5JL+sm9acqUFA==}
+  comark-content@https://pkg.pr.new/comark-content@c245cc3:
+    resolution: {integrity: sha512-oWoIeiMdvDIVfB4qCYyYBMNyGNz6XQ0StdpbrSox0FUAaWtnlR1t7S2PD21Ak8j7NGc5l13x6aYvVLLiOGx7QQ==, tarball: https://pkg.pr.new/comark-content@c245cc3}
+    version: 0.6.5
     hasBin: true
     peerDependencies:
       forges: ^0.3.0
@@ -3425,6 +3447,7 @@ packages:
 
   comark-linter@0.12.1:
     resolution: {integrity: sha512-F2OsVfxL9Es0hkmkbsndH6S2SvLUifZKMPMFE/pXRKqsAOsDeEShDtYm7PFlAIOU4Dr0iwUqDVBjI8ndPGpnXA==}
+    version: 0.12.1
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -3584,22 +3607,9 @@ packages:
       vite-doctor:
         optional: true
 
-  comark@0.9.2:
-    resolution: {integrity: sha512-Sasiin9ormF9P6/0shrCZCPqJrZ14ICXbgU9UBJqBkqhF3ppqaAp56CYLx4cCSK4Q9BA9vMycoS6j2AZtYozUg==}
-    peerDependencies:
-      beautiful-mermaid: ^1.1.3
-      katex: ^0.19.1
-      rangi: ^2.2.0
-      shiki: ^4.6.0
-    peerDependenciesMeta:
-      beautiful-mermaid:
-        optional: true
-      katex:
-        optional: true
-      rangi:
-        optional: true
-      shiki:
-        optional: true
+  comark@https://pkg.pr.new/comarkdown/comark/comark@94d17f5:
+    resolution: {integrity: sha512-P6ICqJnjdiT1skh58KEVF/VAxaGE7xMOXW0mxPaa3347Gy81RBNErfQueRt7Mzbwhl/Aal3DkA9zQazGFK4buw==, tarball: https://pkg.pr.new/comarkdown/comark/comark@94d17f5}
+    version: 0.9.2
 
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
@@ -6997,16 +7007,25 @@ snapshots:
 
   '@colordx/core@7.3.0': {}
 
-  '@comark/vue@0.9.2(@nuxt/kit@4.7.0(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.69.0)(vite@8.4.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))))(@nuxt/schema@4.7.0)(beautiful-mermaid@1.1.3)(rangi@2.2.0)(vue@3.5.46(typescript@6.0.3))':
+  '@comark/plugin-beautiful-mermaid@https://pkg.pr.new/comarkdown/comark/@comark/plugin-beautiful-mermaid@94d17f5(vue@3.5.46(typescript@6.0.3))':
     dependencies:
-      comark: 0.9.2(beautiful-mermaid@1.1.3)(rangi@2.2.0)
+      beautiful-mermaid: 1.1.3
+      comark: https://pkg.pr.new/comarkdown/comark/comark@94d17f5
+    optionalDependencies:
+      vue: 3.5.46(typescript@6.0.3)
+
+  '@comark/plugin-rangi@https://pkg.pr.new/comarkdown/comark/@comark/plugin-rangi@94d17f5':
+    dependencies:
+      comark: https://pkg.pr.new/comarkdown/comark/comark@94d17f5
+      rangi: 2.2.0
+
+  '@comark/vue@https://pkg.pr.new/comarkdown/comark/@comark/vue@94d17f5(@nuxt/kit@4.7.0(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.69.0)(vite@8.4.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))))(@nuxt/schema@4.7.0)(vue@3.5.46(typescript@6.0.3))':
+    dependencies:
+      comark: https://pkg.pr.new/comarkdown/comark/comark@94d17f5
       vue: 3.5.46(typescript@6.0.3)
     optionalDependencies:
       '@nuxt/kit': 4.7.0(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.69.0)(vite@8.4.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))
       '@nuxt/schema': 4.7.0
-      beautiful-mermaid: 1.1.3
-    transitivePeerDependencies:
-      - rangi
 
   '@csstools/css-tokenizer@4.0.2': {}
 
@@ -10066,9 +10085,9 @@ snapshots:
 
   colortranslator@5.0.0: {}
 
-  comark-content@0.6.2(beautiful-mermaid@1.1.3)(forges@0.3.2)(rangi@2.2.0)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2))):
+  comark-content@https://pkg.pr.new/comark-content@c245cc3(forges@0.3.2)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2))):
     dependencies:
-      comark: 0.9.2(beautiful-mermaid@1.1.3)(rangi@2.2.0)
+      comark: https://pkg.pr.new/comarkdown/comark/comark@94d17f5
       hookable: 6.1.2
       pathe: 2.0.3
       picomatch: 4.0.7
@@ -10076,28 +10095,20 @@ snapshots:
     optionalDependencies:
       forges: 0.3.2
       unstorage: 1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2))
-    transitivePeerDependencies:
-      - beautiful-mermaid
-      - katex
-      - rangi
-      - shiki
 
-  comark-linter@0.12.1(comark@0.9.2(beautiful-mermaid@1.1.3)(rangi@2.2.0))(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2)):
+  comark-linter@0.12.1(comark@https://pkg.pr.new/comarkdown/comark/comark@94d17f5)(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2)):
     dependencies:
-      comark: 0.9.2(beautiful-mermaid@1.1.3)(rangi@2.2.0)
+      comark: https://pkg.pr.new/comarkdown/comark/comark@94d17f5
     optionalDependencies:
       eslint: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
 
-  comark@0.9.2(beautiful-mermaid@1.1.3)(rangi@2.2.0):
+  comark@https://pkg.pr.new/comarkdown/comark/comark@94d17f5:
     dependencies:
       character-entities: 2.0.2
       character-entities-legacy: 3.0.0
       js-yaml: 5.5.0
       linkify-it: 6.1.0
       markdown-exit: 2.1.3
-    optionalDependencies:
-      beautiful-mermaid: 1.1.3
-      rangi: 2.2.0
 
   comma-separated-tokens@2.0.3: {}
 
@@ -11673,7 +11684,7 @@ snapshots:
     dependencies:
       boolbase: 1.0.0
 
-  nuxt-agent-discovery@0.8.2(cbbd746a6c8ee2070c16b6c08da99064):
+  nuxt-agent-discovery@0.8.2(806c089f5ed63f0acb8ff04c83ebaa96):
     dependencies:
       '@nuxt/kit': 4.7.0(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.69.0)(vite@8.4.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))
       defu: 6.1.7
@@ -11684,7 +11695,7 @@ snapshots:
       '@nuxtjs/mcp-toolkit': 0.24.3(@nuxt/schema@4.7.0)(@vue/compiler-sfc@3.5.46)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(h3@1.15.11)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(rollup@4.69.0)(supports-color@10.2.2)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.69.0)(vite@8.4.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))(vite@8.4.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)
       '@nuxtjs/robots': 7.0.2(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nuxt@4.7.0(2be802afa5a16df45825d64f947103f8))(oxc-parser@0.153.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.69.0)(vite@8.4.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)
       '@nuxtjs/sitemap': 9.1.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.153.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nuxt@4.7.0(2be802afa5a16df45825d64f947103f8))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.69.0)(vite@8.4.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)
-      comark: 0.9.2(beautiful-mermaid@1.1.3)(rangi@2.2.0)
+      comark: https://pkg.pr.new/comarkdown/comark/comark@94d17f5
       nuxt-llms: 0.3.2(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.69.0)(vite@8.4.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))
     transitivePeerDependencies:
       - '@nuxt/schema'

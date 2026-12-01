@@ -3,6 +3,9 @@ allowBuilds:
   esbuild: false
   vue-demi: false
 
+# The layer depends on comark pkg.pr.new builds, which depend on each other by URL.
+blockExoticSubdeps: false
+
 minimumReleaseAgeExclude:
   - '@comark/vue'
   - comark
