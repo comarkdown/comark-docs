@@ -1,10 +1,9 @@
+import { content } from '../../content'
+
 /**
- * The commit SHA production content is pinned to, or `null` in dev.
+ * The commit SHA production content is served at, or `null` in dev.
  */
 export default defineEventHandler(async () => {
-  if (import.meta.dev) return { sha: null }
-
-  // Same resolution as the pages (`getProdContent`), so the search artifacts the client hydrates
-  // from can't come from a different commit than the rendered content — notably under a pin.
-  return { sha: await resolveProdSha() }
+  // The commit the pages read, so search loads the same content as the rendered pages.
+  return { sha: (await resolveContent(content)).ref ?? null }
 })

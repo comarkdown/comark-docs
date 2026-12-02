@@ -1,3 +1,5 @@
+import { content } from '../content'
+
 /**
  * A weak ETag on `_payload.json`, so client-side navigation on prod pages (cached via `isr`) can
  * send a conditional request instead of always re-downloading the payload body.
@@ -13,12 +15,12 @@ export default defineEventHandler(async (event) => {
   if (!pathname.endsWith('/_payload.json')) return
   if (/^\/(?:tree|blob|pr)\//.test(pathname)) return
 
-  let sha: string
+  let sha: string | undefined
   try {
-    sha = await resolveProdSha()
+    sha = (await resolveContent(content)).ref
   } catch {
     return
   }
 
-  setResponseHeader(event, 'etag', `W/"${sha}"`)
+  if (sha) setResponseHeader(event, 'etag', `W/"${sha}"`)
 })

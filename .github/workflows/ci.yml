@@ -32,7 +32,11 @@ jobs:
       - run: pnpm dev:prepare
       - run: pnpm typecheck
       # Builds the playground: module setup, bundling, and the generated ISR route rules.
+      # The build reads content from GitHub: `GITHUB_REF_NAME` is `<n>/merge` on a pull request, which GitHub can't resolve.
       - run: pnpm build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NUXT_DOCS_GITHUB_BRANCH: ${{ github.sha }}
       - run: pnpm test:e2e
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -51,6 +55,8 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm build
         env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NUXT_DOCS_GITHUB_BRANCH: ${{ github.sha }}
           NITRO_PRESET: vercel
           VERCEL_BYPASS_TOKEN: ci-placeholder-bypass-token-0000000000
       - run: pnpm test:vercel

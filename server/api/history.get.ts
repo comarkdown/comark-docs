@@ -1,4 +1,5 @@
 import { withLeadingSlash } from 'ufo'
+import { content } from '../content'
 
 /**
  * Commit history for a single content page.
@@ -63,10 +64,9 @@ export default defineEventHandler(async (event): Promise<PageHistory> => {
   const raw = getQuery(event).path
   const path = typeof raw === 'string' && raw ? withLeadingSlash(raw) : '/'
 
-  const content = await getProdContent()
   const branch = targetBranch()
 
-  const item = await content.get(path)
+  const item = await (await resolveContent(content)).get(path)
   if (!item || item.meta.kind !== 'document') return { branch, commits: [] }
 
   const file = `${item.meta.stem.split('/').pop()}${item.meta.extension}`

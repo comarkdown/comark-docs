@@ -11,6 +11,7 @@ import { gateway } from '@ai-sdk/gateway'
 import { z } from 'zod'
 import type { NavigationItem } from 'comark-content'
 import { getAgentDocument } from '#agent-discovery'
+import { content } from '../content'
 
 /** Keep the context bounded on a public endpoint: only the tail of long conversations is forwarded. */
 const MAX_MESSAGES = 20
@@ -47,8 +48,8 @@ export default defineEventHandler(async (event) => {
 
   const site = getSiteConfig(event)
   const siteName = appConfig.seo?.siteName || site.name || 'this site'
-  const content = await getProdContent()
-  const navigation = await content.navigation()
+  const docs = await resolveContent(content)
+  const navigation = await docs.navigation()
 
   const result = streamText({
     model: gateway(useRuntimeConfig(event).assistant.model),
@@ -80,7 +81,7 @@ ${pageIndex(navigation)}`,
           query: z.string().describe('Search terms, e.g. "github source" or "custom components"'),
         }),
         execute: async ({ query }) => {
-          const results = await searchDocSections(content, query)
+          const results = await searchDocSections(docs, query)
           if (!results.length) return `No results for "${query}". Try other terms or get_page with a path from the page index.`
           return results
             .map((section) => {

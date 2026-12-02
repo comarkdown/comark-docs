@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { addServerPlugin, createResolver, defineNuxtModule, resolvePath, useLogger } from '@nuxt/kit'
 import { defu } from 'defu'
 import type { ModuleOptions as AgentDiscoveryOptions } from 'nuxt-agent-discovery'
+import type { BuildContent } from '../../shared/types/build-content'
 import { getGitBranch, getGitEnv, getGitRoot, getLocalGitInfo } from '../../utils/git'
 import { getPackageJsonMetadata, inferSiteURL, resolveContentDir } from './utils'
 
@@ -223,7 +224,7 @@ export default defineNuxtModule<ComarkDocsOptions>({
     const { resolve } = createResolver(import.meta.url)
     addServerPlugin(resolve('./runtime/server/plugins/llms'))
 
-    // The runtime parser imports the highlighter through this alias, and the snapshot module loads the same file.
+    // The content parser imports the highlighter through this alias.
     const highlighter = options.highlighter
       ? await resolvePath(options.highlighter, { cwd: rootDir })
       : resolve('../../utils/highlighter.ts')
@@ -233,6 +234,18 @@ export default defineNuxtModule<ComarkDocsOptions>({
     nuxt.options.runtimeConfig.docs.highlighterVersion = options.highlighter
       ? createHash('sha256').update(readFileSync(highlighter)).digest('hex').slice(0, 8)
       : ''
+
+    // Read by `server/content.ts`, which also runs at build outside Nitro: here, and in the server through `nitro.replace`.
+    const { docs } = nuxt.options.runtimeConfig
+    process.env.COMARK_DOCS_CONTENT = JSON.stringify({
+      ...docs.github,
+      contentDir: docs.contentDir,
+      contentPath: docs.contentPath,
+      highlighterVersion: docs.highlighterVersion,
+    } satisfies BuildContent)
+    nuxt.options.nitro.replace = defu(nuxt.options.nitro.replace, {
+      'process.env.COMARK_DOCS_CONTENT': JSON.stringify(process.env.COMARK_DOCS_CONTENT),
+    })
 
     // ISR rules here (not `$production`) so they merge cleanly across npm layers; content sections need a redeploy.
     if (!nuxt.options.dev && options.isr !== false) {
