@@ -19,10 +19,8 @@ overrides:
   # Keep the workspace on a single h3 major (v1), matching comark-content.
   h3: ^1.15.11
   # Nuxt Content v4 isn't on npm yet: nuxt/content#3936 (live mode), stacked on #3931 (search worker).
-  '@nuxt/content': https://pkg.pr.new/@nuxt/content@b771912
+  '@nuxt/content': https://pkg.pr.new/@nuxt/content@60b6ff5
   # Repeated from @nuxt/content, since pnpm does not apply a dependency's overrides.
-  # comarkdown/comark-content#172 and #175, until they're released.
-  comark-content: https://pkg.pr.new/comark-content@ec7a084
   # comark `main`, until comark 0.9.3 is released.
   comark: https://pkg.pr.new/comarkdown/comark/comark@ff4661da9422748e74bcfcee497cd6835185344a
   '@comark/vue': https://pkg.pr.new/comarkdown/comark/@comark/vue@ff4661da9422748e74bcfcee497cd6835185344a
