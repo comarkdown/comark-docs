@@ -53,7 +53,7 @@
     "@iconify-json/unjs": "^1.2.4",
     "@iconify-json/vscode-icons": "^1.2.99",
     "@nuxt/icon": "^2.6.3",
-    "@nuxt/kit": "^4.7.0",
+    "@nuxt/kit": "^4.7.1",
     "@nuxt/ui": "^4.13.1",
     "@nuxtjs/mcp-toolkit": "^0.24.3",
     "@nuxtjs/robots": "^7.0.2",
@@ -93,7 +93,7 @@
     "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "nuxt": "^4.7.0"
+    "nuxt": "^4.7.1"
   },
   "devDependencies": {
     "@nuxt/devtools-kit": "4.2.0",
@@ -105,7 +105,7 @@
     "comark-linter": "^0.12.1",
     "es-module-lexer": "^3.0.4",
     "eslint": "^10.15.0",
-    "nuxt": "^4.7.0",
+    "nuxt": "^4.7.1",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0",
     "vue-tsc": "3.3.13"
