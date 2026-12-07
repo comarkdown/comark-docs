@@ -48,7 +48,7 @@ export default defineEventHandler(async (event) => {
 
   const site = getSiteConfig(event)
   const siteName = appConfig.seo?.siteName || site.name || 'this site'
-  const docs = await resolveContent(content)
+  const docs = await resolveLiveContent(content)
   const navigation = await docs.navigation()
 
   const result = streamText({

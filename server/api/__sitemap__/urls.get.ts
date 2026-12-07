@@ -3,7 +3,7 @@ import { content } from '../../content'
 
 /** Sitemap source for `@nuxtjs/sitemap`. */
 export default defineEventHandler(async () => {
-  const navigation = await (await resolveContent(content)).navigation()
+  const navigation = await (await resolveLiveContent(content)).navigation()
 
   const urls: string[] = ['/', '/logos']
   const collect = (items: NavigationItem[]) => {

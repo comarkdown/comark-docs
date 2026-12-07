@@ -5,7 +5,7 @@ import tracingOtel from 'comark-content/plugins/tracing/otel'
 import fs from 'comark-content/sources/fs'
 import forge from 'comark-content/sources/forge'
 import emoji from 'comark/plugins/emoji'
-import mermaid from 'comark/plugins/mermaid'
+import mermaid from '@comark/plugin-beautiful-mermaid'
 import security from 'comark/plugins/security'
 import toc from 'comark/plugins/toc'
 import { github } from 'forges/github'
@@ -34,7 +34,6 @@ const LISTING_FIELDS = ['title', 'description', 'navigation', 'icon', 'layout']
 const tracer = contentTracer()
 
 export const content = createNuxtContent({
-  mode: 'server-only',
   // Dev reads the working tree, and its previews read the local repository at a commit.
   source: import.meta.dev
     ? { ...fs(build.contentPath), withRef: (ref: string) => gitLocalSource(ref, contentDir) }

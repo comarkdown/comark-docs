@@ -1,12 +1,12 @@
-import type { ContentInstance } from '@nuxt/content/server'
+import type { AnyComarkContent } from 'comark-content'
 import { content } from '../content'
 
 // Preview instances for `/blob/:sha`, `/tree/:branch` and `/pr/:number`.
-const previews = new Map<string, ContentInstance>()
+const previews = new Map<string, AnyComarkContent>()
 
 const MAX_PREVIEW_INSTANCES = 8
 
-function getPreviewContent(sha: string): ContentInstance {
+function getPreviewContent(sha: string): AnyComarkContent {
   const existing = previews.get(sha)
   if (existing) {
     previews.delete(sha)
@@ -38,6 +38,6 @@ export async function servePreview(event: Parameters<typeof toWebRequest>[0], sh
   url.pathname = url.pathname.replace(`/api/content${segment}`, '/__nuxt_content')
   const rewritten = new Request(url, request)
 
-  const live = await resolveContent(content)
+  const live = await resolveLiveContent(content)
   return (live.ref === sha ? live : getPreviewContent(sha)).handler(rewritten)
 }

@@ -1,4 +1,4 @@
-import type { ContentInstance } from '@nuxt/content/server'
+import type { AnyComarkContent } from 'comark-content'
 
 interface SearchSection {
   id: string
@@ -20,7 +20,7 @@ const SEARCH_SECTIONS_KEY = 'search-sections-v2'
 /**
  * Keyword-score the search index against `query` and return the best sections.
  */
-export async function searchDocSections(content: ContentInstance, query: string, limit = 10): Promise<SearchSection[]> {
+export async function searchDocSections(content: AnyComarkContent, query: string, limit = 10): Promise<SearchSection[]> {
   const sections = await buildSearchSections(content)
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
 
@@ -42,7 +42,7 @@ export async function searchDocSections(content: ContentInstance, query: string,
 }
 
 /** Walk every document's AST, one section per heading — the shape `UContentSearch` takes as `files`. */
-export async function buildSearchSections(content: ContentInstance): Promise<SearchSection[]> {
+export async function buildSearchSections(content: AnyComarkContent): Promise<SearchSection[]> {
   const cached = await content.cache.get<SearchSection[]>(SEARCH_SECTIONS_KEY)
   if (cached) return cached
 
@@ -52,7 +52,7 @@ export async function buildSearchSections(content: ContentInstance): Promise<Sea
   return sections
 }
 
-async function collectSearchSections(content: ContentInstance): Promise<SearchSection[]> {
+async function collectSearchSections(content: AnyComarkContent): Promise<SearchSection[]> {
   const docs = await content.list()
   const sections: SearchSection[] = []
 

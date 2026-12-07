@@ -25,7 +25,7 @@ const escapeXml = (value: string) =>
     .replaceAll("'", '&apos;')
 
 export default defineEventHandler(async (event) => {
-  const docs = await resolveContent(content)
+  const docs = await resolveLiveContent(content)
   const navigation = await docs.navigation()
   const site = getSiteConfig(event)
   const appConfig = useAppConfig(event)

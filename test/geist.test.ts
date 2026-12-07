@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseMarkdown } from 'comark'
-import rangi from 'comark/plugins/rangi'
+import rangi from '@comark/plugin-rangi'
 import { geistDark, geistLight, geistTheme } from '../utils/geist'
 
 describe('Geist syntax theme', () => {

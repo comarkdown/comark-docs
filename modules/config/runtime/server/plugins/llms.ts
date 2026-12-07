@@ -23,7 +23,7 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
     // A consumer declaring `llms.sections` with `navigation` selectors owns the sections; the bridge
     // resolves those. Otherwise the intro goes ahead of the "Documentation Sets" entry nuxt-llms seeds.
     if (!options.sections.some((section) => 'navigation' in section)) {
-      const navigation = await (await resolveContent(content)).navigation()
+      const navigation = await (await resolveLiveContent(content)).navigation()
       options.sections.unshift(documentationSection(navigation, siteName))
       options.sections.push(...navigationSections(navigation))
     }

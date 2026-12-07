@@ -16,7 +16,7 @@ sequenceDiagram
   Edge-->>SSR: cache miss → render
 
   SSR->>ContentRoute: $fetch (navigation)
-  ContentRoute->>Content: resolveContent(content)
+  ContentRoute->>Content: resolveLiveContent(content)
   Content->>Cache: read the stored commit
   alt stored within maxAge (1h on production, 10 min elsewhere)
     Cache-->>Content: content sha
@@ -30,7 +30,7 @@ sequenceDiagram
   ContentRoute-->>SSR: nav tree
 
   SSR->>ContentRoute: $fetch (page)
-  ContentRoute->>Content: resolveContent(content) (same sha → same instance)
+  ContentRoute->>Content: resolveLiveContent(content) (same sha → same instance)
   Content->>GH: fetch + parse 1 page (at <content-sha>), unless cached
   ContentRoute-->>SSR: parsed page
 
@@ -55,7 +55,7 @@ with a 600-second TTL. A ref that doesn't resolve is cached too, for 600 seconds
 asks for it (`resolveContentSha(ref, contentDir, { cacheMisses: true })`). The public `/tree/:branch` route
 does, so a nonexistent branch can't be replayed into one GitHub API call per request.
 
-**On a content push**, `server/api/revalidate.post.ts` calls `revalidateContent(content)`. It asks GitHub for
+**On a content push**, `server/api/revalidate.post.ts` calls `revalidateLiveContent(content)`. It asks GitHub for
 the last content commit, stores it, and returns the pages that changed. The webhook then purges those pages, and
 every page when the navigation changed. If the webhook fails, production follows within one hour.
 
@@ -67,7 +67,7 @@ relevant parser dependencies, or cached derived data changes.
 **Client-side navigation** fetches `_payload.json` alongside the page, and Vercel's ISR default
 (`max-age=0, must-revalidate`) means the browser revalidates it on every navigation rather than
 trusting a stale copy for minutes — the webhook purge above takes effect immediately there too.
-For prod pages, `server/middleware/payload-etag.ts` sets a weak `etag` from the commit `resolveContent()` serves,
+For prod pages, `server/middleware/payload-etag.ts` sets a weak `etag` from the commit `resolveLiveContent()` serves,
 so revalidation is a cheap conditional request answered `304` from the edge's ISR entry, not a
 full re-download. Preview payloads (`/tree/**`, `/blob/**`, `/pr/**`) skip this — they render from
 their own pinned instance rather than the prod head, and they're low-traffic and `noindex`, so a

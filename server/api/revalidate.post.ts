@@ -64,7 +64,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Moves production to the last commit touching the content directory, and compares it with the one served before.
-  const { from, to, changed, removed, navigation } = await timings.time('revalidate', () => revalidateContent(content))
+  const { from, to, changed, removed, navigation } = await timings.time('revalidate', () => revalidateLiveContent(content))
   if (from === to) {
     return { ok: true, skipped: 'no-content-changes' }
   }
@@ -92,7 +92,7 @@ export default defineEventHandler(async (event) => {
 
   // Navigation renders on every page, so a change to it re-renders all of them.
   if (navigation) {
-    const { items } = await (await resolveContent(content)).manifest()
+    const { items } = await (await resolveLiveContent(content)).manifest()
     for (const item of Object.values(items)) {
       if (item.meta.kind !== 'document') continue
       addPath('nav', item.path)

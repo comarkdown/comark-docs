@@ -2,7 +2,7 @@
 import { DefaultChatTransport, isReasoningUIPart, isTextUIPart, isToolUIPart, getToolName, type ToolUIPart, type DynamicToolUIPart, type UIMessage } from 'ai'
 import { useChat } from '@ai-sdk/vue'
 import { isPartStreaming, isToolStreaming } from '@nuxt/ui/utils/ai'
-import rangi from 'comark/plugins/rangi'
+import rangi from '@comark/plugin-rangi'
 import { geistTheme } from '../../utils/geist'
 
 const MAX_INPUT = 1000

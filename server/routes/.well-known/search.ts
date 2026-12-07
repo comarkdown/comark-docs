@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
   query = query.trim()
   if (!query) throw createError({ status: 400, statusText: 'Missing `q` parameter' })
 
-  const sections = await searchDocSections(await resolveContent(content), query)
+  const sections = await searchDocSections(await resolveLiveContent(content), query)
   const siteUrl = getAgentSiteUrl(event)
   const results = sections.map((section) => {
     const heading = [...section.titles, section.title].filter(Boolean).join(' > ')

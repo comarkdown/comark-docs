@@ -32,7 +32,7 @@ export default defineNuxtConfig({
   ],
   ignore: ['content/**'],
   // `server/content.ts` declares the content, served live at a commit chosen at runtime.
-  content: { mode: 'server-only', compatibilityVersion: 4 },
+  content: { compatibilityVersion: 4 },
   components: [
     // Markdown components keep the name Markdown addresses them by: `CodeExplorer`, not `ContentCodeExplorer`.
     // Not global: the pages pass them to `MarkdownDocument` themselves (see `app/utils/content-components.ts`).

@@ -5,5 +5,5 @@ import { content } from '../../content'
  */
 export default defineEventHandler(async () => {
   // The commit the pages read, so search loads the same content as the rendered pages.
-  return { sha: (await resolveContent(content)).ref ?? null }
+  return { sha: (await resolveLiveContent(content)).ref ?? null }
 })
