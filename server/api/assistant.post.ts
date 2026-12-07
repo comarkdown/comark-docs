@@ -48,8 +48,7 @@ export default defineEventHandler(async (event) => {
 
   const site = getSiteConfig(event)
   const siteName = appConfig.seo?.siteName || site.name || 'this site'
-  const docs = await resolveLiveContent(content)
-  const navigation = await docs.navigation()
+  const navigation = await content.navigation()
 
   const result = streamText({
     model: gateway(useRuntimeConfig(event).assistant.model),
@@ -81,7 +80,7 @@ ${pageIndex(navigation)}`,
           query: z.string().describe('Search terms, e.g. "github source" or "custom components"'),
         }),
         execute: async ({ query }) => {
-          const results = await searchDocSections(docs, query)
+          const results = await searchDocSections(content, query)
           if (!results.length) return `No results for "${query}". Try other terms or get_page with a path from the page index.`
           return results
             .map((section) => {

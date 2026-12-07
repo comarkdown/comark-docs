@@ -8,7 +8,7 @@ export default defineMcpTool({
     query: z.string().describe('Search terms, e.g. "github source" or "full text search"'),
   },
   handler: async ({ query }) => {
-    const results = await searchDocSections(await resolveLiveContent(content), query)
+    const results = await searchDocSections(content, query)
 
     if (!results.length) {
       return {

@@ -38,6 +38,6 @@ export async function servePreview(event: Parameters<typeof toWebRequest>[0], sh
   url.pathname = url.pathname.replace(`/api/content${segment}`, '/__nuxt_content')
   const rewritten = new Request(url, request)
 
-  const live = await resolveLiveContent(content)
-  return (live.ref === sha ? live : getPreviewContent(sha)).handler(rewritten)
+  const served = (await content.manifest()).ref
+  return (served === sha ? content : getPreviewContent(sha)).handler(rewritten)
 }

@@ -66,7 +66,7 @@ export default defineEventHandler(async (event): Promise<PageHistory> => {
 
   const branch = targetBranch()
 
-  const item = await (await resolveLiveContent(content)).get(path)
+  const item = await content.get(path)
   if (!item || item.meta.kind !== 'document') return { branch, commits: [] }
 
   const file = `${item.meta.stem.split('/').pop()}${item.meta.extension}`

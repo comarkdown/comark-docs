@@ -64,8 +64,9 @@ export default defineEventHandler(async (event) => {
   }
 
   // Moves production to the last commit touching the content directory, and compares it with the one served before.
-  const { from, to, changed, removed, navigation } = await timings.time('revalidate', () => revalidateLiveContent(content))
-  if (from === to) {
+  const { from, to, changed, removed, navigation } = await timings.time('refresh', () => content.refresh())
+  // Unpinned in dev, so `from` and `to` are both undefined there.
+  if (from && from === to) {
     return { ok: true, skipped: 'no-content-changes' }
   }
 
@@ -92,7 +93,7 @@ export default defineEventHandler(async (event) => {
 
   // Navigation renders on every page, so a change to it re-renders all of them.
   if (navigation) {
-    const { items } = await (await resolveLiveContent(content)).manifest()
+    const { items } = await content.manifest()
     for (const item of Object.values(items)) {
       if (item.meta.kind !== 'document') continue
       addPath('nav', item.path)
@@ -103,7 +104,7 @@ export default defineEventHandler(async (event) => {
 
   // Per-commit search artifacts (ISR, immutable).
   const artifactBase = `/api/content/blob/${to}`
-  const pathsToWarm = [`${artifactBase}/manifest.json`, `${artifactBase}/snapshot/${DEFAULT_CONTENT_NAME}.json`]
+  const pathsToWarm = to ? [`${artifactBase}/manifest.json`, `${artifactBase}/snapshot/${DEFAULT_CONTENT_NAME}.json`] : []
 
   // Any content change invalidates the global indexes: each is rebuilt from the whole tree.
   for (const path of ['/llms.txt', '/llms-full.txt', '/rss.xml', '/sitemap.xml', '/sitemap.md']) {
@@ -111,13 +112,26 @@ export default defineEventHandler(async (event) => {
   }
 
   console.log(
-    `${tag} ${from?.slice(0, 7) ?? 'none'} -> ${to.slice(0, 7)} navigation=${navigation} ` +
+    `${tag} ${from?.slice(0, 7) ?? 'none'} -> ${to?.slice(0, 7) ?? 'none'} navigation=${navigation} ` +
       `(changed=${changed.length}, removed=${removed.length}) | ` +
       `${pathsToPurge.size} to purge, ${pathsToWarm.length} to warm | ${timings.format()}`
   )
 
   logBreakdown(tag, byReason)
   for (const path of pathsToWarm) console.log(`${tag}   warm\t${path}`)
+
+  // Dev has no ISR cache to purge
+  if (import.meta.dev) {
+    return {
+      ok: true,
+      requestId,
+      deliveryId,
+      navigation,
+      routes: routesBreakdown(byReason),
+      warm: pathsToWarm.length,
+      dev: true,
+    }
+  }
 
   const protocol = getRequestProtocol(event)
   const host = getRequestHost(event, { xForwardedHost: true })

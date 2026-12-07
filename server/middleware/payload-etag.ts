@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
 
   let sha: string | undefined
   try {
-    sha = (await resolveLiveContent(content)).ref
+    sha = (await content.manifest()).ref
   } catch {
     return
   }

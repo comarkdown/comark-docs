@@ -25,8 +25,7 @@ const escapeXml = (value: string) =>
     .replaceAll("'", '&apos;')
 
 export default defineEventHandler(async (event) => {
-  const docs = await resolveLiveContent(content)
-  const navigation = await docs.navigation()
+  const navigation = await content.navigation()
   const site = getSiteConfig(event)
   const appConfig = useAppConfig(event)
   const siteUrl = site.url || '/'
@@ -38,7 +37,7 @@ export default defineEventHandler(async (event) => {
   const collect = (items: NavigationItem[]) => {
     for (const item of items) {
       if (item.page !== false && item.path) {
-        const entry = docs.stat(item.path)
+        const entry = content.stat(item.path)
         if (entry && entry.meta.kind === 'document') {
           pages.push({
             path: item.path,
@@ -53,7 +52,7 @@ export default defineEventHandler(async (event) => {
   }
   collect(navigation)
 
-  const dates = await lastModifiedDates(pages.map((page) => page.repoPath), docs.ref)
+  const dates = await lastModifiedDates(pages.map((page) => page.repoPath), (await content.manifest()).ref)
 
   const items = pages
     .map((page) => {

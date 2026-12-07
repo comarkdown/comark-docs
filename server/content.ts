@@ -1,9 +1,9 @@
-import { createNuxtContent, lastCommit } from '@nuxt/content/server'
+import { createNuxtContent } from '@nuxt/content/server'
 import markdown from 'comark-content/plugins/markdown'
 import yaml from 'comark-content/plugins/yaml'
 import tracingOtel from 'comark-content/plugins/tracing/otel'
 import fs from 'comark-content/sources/fs'
-import forge from 'comark-content/sources/forge'
+import forge, { lastCommit } from 'comark-content/sources/forge'
 import emoji from 'comark/plugins/emoji'
 import mermaid from '@comark/plugin-beautiful-mermaid'
 import security from 'comark/plugins/security'
@@ -20,13 +20,8 @@ const build: BuildContent = JSON.parse(process.env.COMARK_DOCS_CONTENT!)
 const env = process.env
 const token = env.NUXT_DOCS_GITHUB_TOKEN || env.GITHUB_TOKEN
 const contentDir = env.NUXT_DOCS_CONTENT_DIR || build.contentDir
-const repository = {
-  provider: github(token ? { auth: { type: 'token', token } } : {}),
-  repo: `${env.NUXT_DOCS_GITHUB_OWNER || build.owner || env.VERCEL_GIT_REPO_OWNER}/${env.NUXT_DOCS_GITHUB_REPO || build.repo || env.VERCEL_GIT_REPO_SLUG}`,
-  // Content pushes skip redeploys (`vercel.json` `ignoreCommand`), so the branch is read at runtime.
-  ref: env.VERCEL_GIT_COMMIT_REF || env.NUXT_DOCS_GITHUB_BRANCH || build.branch || 'main',
-  path: contentDir,
-}
+// Content pushes skip redeploys (`vercel.json` `ignoreCommand`), so the branch is read at runtime.
+const branch = env.VERCEL_GIT_COMMIT_REF || env.NUXT_DOCS_GITHUB_BRANCH || build.branch || 'main'
 
 /** Frontmatter kept in the manifest, so `list()` and `navigation()` render without reading bodies. */
 const LISTING_FIELDS = ['title', 'description', 'navigation', 'icon', 'layout']
@@ -37,7 +32,13 @@ export const content = createNuxtContent({
   // Dev reads the working tree, and its previews read the local repository at a commit.
   source: import.meta.dev
     ? { ...fs(build.contentPath), withRef: (ref: string) => gitLocalSource(ref, contentDir) }
-    : forge(repository),
+    : forge({
+        provider: github(token ? { auth: { type: 'token', token } } : {}),
+        repo: `${env.NUXT_DOCS_GITHUB_OWNER || build.owner || env.VERCEL_GIT_REPO_OWNER}/${env.NUXT_DOCS_GITHUB_REPO || build.repo || env.VERCEL_GIT_REPO_SLUG}`,
+        path: contentDir,
+        // Serves the last commit that touched the content directory, so a code-only push moves nothing.
+        ref: lastCommit(branch),
+      }),
   // Bump CONTENT_PARSER_VERSION in `utils/cache.ts` when these plugins or their options change cached output.
   plugins: [
     markdown({
@@ -59,6 +60,6 @@ export const content = createNuxtContent({
     tracer && tracingOtel({ tracer }),
   ],
   cache: { driver: contentCacheDriver(build.highlighterVersion) },
-  // The webhook moves production at once, `maxAge` bounds recovery when a delivery fails.
-  live: { ref: lastCommit(repository), maxAge: env.VERCEL_ENV === 'production' ? 60 * 60 : 10 * 60 },
+  // The webhook moves production at once, `ttl` bounds recovery when a delivery fails.
+  follow: { ttl: (env.VERCEL_ENV === 'production' ? 60 : 10) * 60 * 1000 },
 })

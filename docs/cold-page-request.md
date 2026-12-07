@@ -10,27 +10,26 @@ sequenceDiagram
   participant ContentRoute as /__nuxt_content/**
   participant Cache as Runtime Cache (content:<parser version>)
   participant GH as GitHub
-  participant Content as live content
+  participant Content as content (follows the branch)
 
   Browser->>Edge: GET /docs/foo
   Edge-->>SSR: cache miss → render
 
   SSR->>ContentRoute: $fetch (navigation)
-  ContentRoute->>Content: resolveLiveContent(content)
-  Content->>Cache: read the stored commit
-  alt stored within maxAge (1h on production, 10 min elsewhere)
+  ContentRoute->>Content: content.navigation()
+  Content->>Cache: read the shared head (at most once a second per server)
+  alt head younger than ttl (1h on production, 10 min elsewhere)
     Cache-->>Content: content sha
   else missing or older
     Content->>GH: commits?sha=<branch>&path=<contentDir> (lastCommit)
     GH-->>Content: latest content sha
-    Content->>Cache: store it
+    Content->>Cache: store the head
   end
-  Content->>Content: pin to the content sha, if it moved
   Content->>GH: list the tree at <content-sha>, read only files the build snapshot lacks
   ContentRoute-->>SSR: nav tree
 
   SSR->>ContentRoute: $fetch (page)
-  ContentRoute->>Content: resolveLiveContent(content) (same sha → same instance)
+  ContentRoute->>Content: content.get() (same head → same commit)
   Content->>GH: fetch + parse 1 page (at <content-sha>), unless cached
   ContentRoute-->>SSR: parsed page
 
@@ -38,24 +37,24 @@ sequenceDiagram
   Edge-->>Browser: HTML (cached for next visitor)
 ```
 
-**Cost:** the stored commit is read from the Runtime Cache, so every server serves the same one. GitHub is asked
-for the commit only when it is missing or older than `maxAge`. The build snapshot, stamped with the commit the
+**Cost:** the commit served, the shared head, is read from the Runtime Cache, so every server serves the same one. GitHub
+is asked for the commit only when the head is missing or older than `ttl`. The build snapshot, stamped with the commit the
 build resolved, supplies every body whose source hash didn't change. All reads are pinned to the immutable
 `<content-sha>`, and code-only commits don't move it.
 
-Nuxt Content owns this path (`live` in `server/content.ts`). The layer only passes the cache driver, the
-`lastCommit()` function and `maxAge`.
+comark-content owns this path: `server/content.ts` gives the `forge()` source `ref: lastCommit(branch)` and passes
+`follow: { ttl }` and the cache driver.
 
 Vercel's Runtime Cache is regional (see the note on `refCacheDriver()` in `server/utils/cache.ts`), and every
 preview deployment shares one cache. This project runs in one region, so the webhook reaches every server.
-Additional regions would follow within `maxAge`.
+Additional regions would follow within `ttl`.
 
 `/tree/:branch`, `/pr/:number`, and preview authorization decisions use their own pointers in the ref cache,
 with a 600-second TTL. A ref that doesn't resolve is cached too, for 600 seconds, but **only** when the caller
 asks for it (`resolveContentSha(ref, contentDir, { cacheMisses: true })`). The public `/tree/:branch` route
 does, so a nonexistent branch can't be replayed into one GitHub API call per request.
 
-**On a content push**, `server/api/revalidate.post.ts` calls `revalidateLiveContent(content)`. It asks GitHub for
+**On a content push**, `server/api/revalidate.post.ts` calls `content.refresh()`. It asks GitHub for
 the last content commit, stores it, and returns the pages that changed. The webhook then purges those pages, and
 every page when the navigation changed. If the webhook fails, production follows within one hour.
 
@@ -67,7 +66,7 @@ relevant parser dependencies, or cached derived data changes.
 **Client-side navigation** fetches `_payload.json` alongside the page, and Vercel's ISR default
 (`max-age=0, must-revalidate`) means the browser revalidates it on every navigation rather than
 trusting a stale copy for minutes — the webhook purge above takes effect immediately there too.
-For prod pages, `server/middleware/payload-etag.ts` sets a weak `etag` from the commit `resolveLiveContent()` serves,
+For prod pages, `server/middleware/payload-etag.ts` sets a weak `etag` from the commit `content.manifest()` reports,
 so revalidation is a cheap conditional request answered `304` from the edge's ISR entry, not a
 full re-download. Preview payloads (`/tree/**`, `/blob/**`, `/pr/**`) skip this — they render from
 their own pinned instance rather than the prod head, and they're low-traffic and `noindex`, so a
