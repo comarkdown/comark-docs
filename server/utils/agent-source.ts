@@ -6,4 +6,11 @@ import { content } from '../content'
  * bridge and the MCP helpers all read production content through it. Versioned previews (`/tree`,
  * `/blob`, `/pr`) are excluded from negotiation in nuxt.config.ts and keep serving HTML.
  */
-export default createComarkSource(() => content)
+export default createComarkSource(() => ({
+  navigation: () => content.navigation(),
+  // The YAML plugin parses `.navigation.yml` with `kind: 'document'`.
+  async get(path) {
+    const item = await content.get(path)
+    return item?.meta.extension === '.md' ? item : null
+  },
+}))
