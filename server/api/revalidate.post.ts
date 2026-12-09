@@ -84,7 +84,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // A removed page is purged too, so it stops being served.
-  for (const path of [...changed, ...removed]) {
+  for (const path of [...changed, ...removed].filter(isPagePath)) {
     addPath('page', path)
     addPath('payload', payloadUrlForPage(path))
     addPath('raw', rawPathFor(path))
@@ -94,7 +94,7 @@ export default defineEventHandler(async (event) => {
   if (navigation) {
     const { items } = await content.manifest()
     for (const item of Object.values(items)) {
-      if (item.meta.kind !== 'document') continue
+      if (item.meta.kind !== 'document' || !isPagePath(item.path)) continue
       addPath('nav', item.path)
       addPath('nav', payloadUrlForPage(item.path))
       addPath('nav', rawPathFor(item.path))

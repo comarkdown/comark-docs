@@ -181,8 +181,6 @@ describe('a push to the production branch', () => {
         '/writing/navigation',
         '/writing/pages',
       ].flatMap(pagePurges),
-      // `.navigation.yml` files are documents too, with no raw markdown twin.
-      ...['/concepts', '/deployment', '/getting-started', '/pages', '/writing'].flatMap((dir) => pagePurges(`${dir}/.navigation`).slice(0, 2)),
       ...GLOBALS,
       ...warm(third),
     ].sort())
