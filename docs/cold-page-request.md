@@ -38,16 +38,16 @@ sequenceDiagram
 ```
 
 **Cost:** the commit served, the shared head, is read from the Runtime Cache, so every server serves the same one. GitHub
-is asked for the commit only when the head is missing or older than `ttl`. The build snapshot, stamped with the commit the
+is asked for the commit only when the head is missing or older than `checkEvery`. The build snapshot, stamped with the commit the
 build resolved, supplies every body whose source hash didn't change. All reads are pinned to the immutable
 `<content-sha>`, and code-only commits don't move it.
 
-comark-content owns this path: `server/content.ts` gives the `forge()` source `ref: lastCommit(branch)` and passes
-`follow: { ttl }` and the cache driver.
+comark-content owns this path: `server/content.ts` gives the `forge()` source `ref: lastCommit(branch, { checkEvery })`
+and passes the cache driver.
 
 Vercel's Runtime Cache is regional (see the note on `refCacheDriver()` in `server/utils/cache.ts`), and every
 preview deployment shares one cache. This project runs in one region, so the webhook reaches every server.
-Additional regions would follow within `ttl`.
+Additional regions would follow within `checkEvery`.
 
 `/tree/:branch`, `/pr/:number`, and preview authorization decisions use their own pointers in the ref cache,
 with a 600-second TTL. A ref that doesn't resolve is cached too, for 600 seconds, but **only** when the caller

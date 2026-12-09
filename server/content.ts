@@ -37,7 +37,8 @@ export const content = createNuxtContent({
         repo: `${env.NUXT_DOCS_GITHUB_OWNER || build.owner || env.VERCEL_GIT_REPO_OWNER}/${env.NUXT_DOCS_GITHUB_REPO || build.repo || env.VERCEL_GIT_REPO_SLUG}`,
         path: contentDir,
         // Serves the last commit that touched the content directory, so a code-only push moves nothing.
-        ref: lastCommit(branch),
+        // The webhook moves production at once, `checkEvery` (seconds) bounds recovery when a delivery fails.
+        ref: lastCommit(branch, { checkEvery: (env.VERCEL_ENV === 'production' ? 60 : 10) * 60 }),
       }),
   // Bump CONTENT_PARSER_VERSION in `utils/cache.ts` when these plugins or their options change cached output.
   plugins: [
@@ -60,6 +61,4 @@ export const content = createNuxtContent({
     tracer && tracingOtel({ tracer }),
   ],
   cache: { driver: contentCacheDriver(build.highlighterVersion) },
-  // The webhook moves production at once, `ttl` bounds recovery when a delivery fails.
-  follow: { ttl: (env.VERCEL_ENV === 'production' ? 60 : 10) * 60 * 1000 },
 })
