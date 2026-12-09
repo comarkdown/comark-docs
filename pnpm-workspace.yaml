@@ -15,8 +15,6 @@ minimumReleaseAgeExclude:
   - comark-content
 
 overrides:
-  # Keep the workspace on a single h3 major (v1), matching comark-content.
-  h3: ^1.15.11
   # Nuxt Content v4 isn't on npm yet: nuxt/content#3956 (content that follows a branch).
   '@nuxt/content': https://pkg.pr.new/@nuxt/content@1fde997
   # Repeated from @nuxt/content, since pnpm does not apply a dependency's overrides.
