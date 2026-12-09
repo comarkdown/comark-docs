@@ -1,4 +1,5 @@
 import { content } from '../../content'
+import { defineEventHandler } from 'nuxt/server'
 
 /**
  * The commit SHA production content is served at, or `null` in dev.

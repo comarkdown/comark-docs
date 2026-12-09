@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import type { Source } from 'comark-content'
+import { createError, useRuntimeConfig } from 'nuxt/server'
 
 const exec = promisify(execFile)
 /** Root of the git repository holding the content (resolved at build time by modules/config/). */
@@ -35,14 +36,14 @@ export async function resolveGitRef(ref: string): Promise<string> {
     }
   }
 
-  throw createError({ statusCode: 404, statusMessage: `Git ref not found locally or on origin: ${ref}` })
+  throw createError({ status: 404, statusText: `Git ref not found locally or on origin: ${ref}` })
 }
 
 // `ref` comes from a URL: `parseRef` validates it at the route boundary, re-checked here before argv.
 /** A comark Source reading content from the local git repo at a ref. */
 export function gitLocalSource(ref: string, dir: string): Source {
   if (!parseRef(ref)) {
-    throw createError({ statusCode: 400, statusMessage: `Invalid git ref: ${ref}` })
+    throw createError({ status: 400, statusText: `Invalid git ref: ${ref}` })
   }
   const prefix = `${dir.replace(/\/$/, '')}/`
 

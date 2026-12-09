@@ -3,6 +3,7 @@ import { rawUrl } from '#agent-discovery'
 import { DEFAULT_CONTENT_NAME } from 'comark-content'
 import { waitUntil } from '@vercel/functions'
 import { content } from '../content'
+import { createError, defineEventHandler, getRequestHeader, getRequestHost, getRequestProtocol, useRuntimeConfig } from 'nuxt/server'
 
 /** Each re-render hits this same deployment, so the ceiling is about not stampeding ourselves. */
 const REVALIDATE_CONCURRENCY = 8
@@ -17,33 +18,33 @@ const REASON_ORDER: PurgeReason[] = ['page', 'payload', 'raw', 'nav', 'global']
 const MAX_LOGGED_PATHS_PER_REASON = 5
 
 export default defineEventHandler(async (event) => {
-  const { docs } = useRuntimeConfig(event)
+  const { docs } = useRuntimeConfig()
   const secret = docs.webhookSecret || process.env.WEBHOOK_SECRET
   const bypassToken = docs.bypassToken || process.env.VERCEL_BYPASS_TOKEN
   if (!secret || !bypassToken) {
-    throw createError({ statusCode: 501, statusMessage: 'Revalidation webhook is not configured' })
+    throw createError({ status: 501, statusText: 'Revalidation webhook is not configured' })
   }
 
-  const signature = getHeader(event, 'x-hub-signature-256')
+  const signature = getRequestHeader(event, 'x-hub-signature-256')
   if (!signature) {
-    throw createError({ statusCode: 401, statusMessage: 'Missing signature' })
+    throw createError({ status: 401, statusText: 'Missing signature' })
   }
 
-  const raw = await readRawBody(event, 'utf8')
+  const raw = await event.req.text()
   if (!raw) {
-    throw createError({ statusCode: 400, statusMessage: 'Empty body' })
+    throw createError({ status: 400, statusText: 'Empty body' })
   }
 
   if (!(await verify(secret, raw, signature))) {
-    throw createError({ statusCode: 401, statusMessage: 'Invalid signature' })
+    throw createError({ status: 401, statusText: 'Invalid signature' })
   }
 
-  const requestId = getHeader(event, 'x-vercel-id') ?? getHeader(event, 'x-request-id') ?? 'local'
-  const deliveryId = getHeader(event, 'x-github-delivery')
+  const requestId = getRequestHeader(event, 'x-vercel-id') ?? getRequestHeader(event, 'x-request-id') ?? 'local'
+  const deliveryId = getRequestHeader(event, 'x-github-delivery')
   const tag = `[revalidate:${requestId}${deliveryId ? `:${deliveryId}` : ''}]`
   const timings = createTimings()
 
-  const githubEvent = getHeader(event, 'x-github-event')
+  const githubEvent = getRequestHeader(event, 'x-github-event')
   if (githubEvent !== 'push') {
     console.log(`${tag} skipped: ${githubEvent ?? 'unknown'} event`)
     return { ok: true, skipped: 'not-a-push-event', event: githubEvent }

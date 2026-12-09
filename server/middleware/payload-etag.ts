@@ -1,4 +1,5 @@
 import { content } from '../content'
+import { defineEventHandler, getRequestURL } from 'nuxt/server'
 
 /**
  * A weak ETag on `_payload.json`, so client-side navigation on prod pages (cached via `isr`) can
@@ -22,5 +23,5 @@ export default defineEventHandler(async (event) => {
     return
   }
 
-  if (sha) setResponseHeader(event, 'etag', `W/"${sha}"`)
+  if (sha) event.res.headers.set('etag', `W/"${sha}"`)
 })

@@ -1,5 +1,6 @@
 import { withLeadingSlash } from 'ufo'
 import { content } from '../content'
+import { defineEventHandler, getQuery } from 'nuxt/server'
 
 /**
  * Commit history for a single content page.

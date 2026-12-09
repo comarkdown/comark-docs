@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { createStorage } from 'unstorage'
 import { github } from 'forges/github'
 import { fetchLastContentCommit } from '../../utils/github'
+import { createError, useRuntimeConfig } from 'nuxt/server'
 
 export interface GitHubPushPayload {
   ref?: string
@@ -74,7 +75,7 @@ export async function resolveContentSha(
   const key = refKey(branch, contentDir)
   const cached = await refStorage.getItem<string>(key)
   if (cached === UNRESOLVED) {
-    throw createError({ statusCode: 404, statusMessage: `Ref not found: ${branch}` })
+    throw createError({ status: 404, statusText: `Ref not found: ${branch}` })
   }
   if (cached) return cached
 
@@ -92,14 +93,14 @@ export async function resolveContentSha(
     const status = failure.statusCode ?? failure.response?.status
     if (status === 404) {
       if (opts.cacheMisses) await refStorage.setItem(key, UNRESOLVED, { ttl: PREVIEW_REF_TTL })
-      throw createError({ statusCode: 404, statusMessage: `Ref not found: ${branch}` })
+      throw createError({ status: 404, statusText: `Ref not found: ${branch}` })
     }
     throw error
   }
 
   if (!sha) {
     if (opts.cacheMisses) await refStorage.setItem(key, UNRESOLVED, { ttl: PREVIEW_REF_TTL })
-    throw createError({ statusCode: 404, statusMessage: `Content not found at ref: ${branch}` })
+    throw createError({ status: 404, statusText: `Content not found at ref: ${branch}` })
   }
 
   await refStorage.setItem(key, sha, { ttl: PREVIEW_REF_TTL })
@@ -159,13 +160,13 @@ export async function authorizePreviewSha(sha: string): Promise<string> {
   const key = `preview:sha:${sha}`
   const cached = await refStorage.getItem<string>(key)
   if (cached === UNRESOLVED) {
-    throw createError({ statusCode: 404, statusMessage: `No preview available for commit: ${sha}` })
+    throw createError({ status: 404, statusText: `No preview available for commit: ${sha}` })
   }
   if (cached) return cached
 
   const deny = async (): Promise<never> => {
     await refStorage.setItem(key, UNRESOLVED, { ttl: PREVIEW_REF_TTL })
-    throw createError({ statusCode: 404, statusMessage: `No preview available for commit: ${sha}` })
+    throw createError({ status: 404, statusText: `No preview available for commit: ${sha}` })
   }
 
   // Resolve short SHAs and confirm the commit exists in the repo network at all.
@@ -218,13 +219,13 @@ export async function resolvePullPreviewSha(number: number): Promise<string> {
   const key = `preview:pr:${number}`
   const cached = await refStorage.getItem<string>(key)
   if (cached === UNRESOLVED) {
-    throw createError({ statusCode: 404, statusMessage: `No preview available for PR #${number}` })
+    throw createError({ status: 404, statusText: `No preview available for PR #${number}` })
   }
   if (cached) return cached
 
   const deny = async (): Promise<never> => {
     await refStorage.setItem(key, UNRESOLVED, { ttl: PREVIEW_REF_TTL })
-    throw createError({ statusCode: 404, statusMessage: `No preview available for PR #${number}` })
+    throw createError({ status: 404, statusText: `No preview available for PR #${number}` })
   }
 
   let pull: GitHubPullSummary

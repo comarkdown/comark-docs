@@ -1,4 +1,5 @@
 import type { AnyComarkContent } from 'comark-content'
+import type { RequestEvent } from 'nuxt/server'
 import { content } from '../content'
 
 // Preview instances for `/blob/:sha`, `/tree/:branch` and `/pr/:number`.
@@ -39,8 +40,8 @@ export async function authorizeCommit(sha: string): Promise<string> {
 /**
  * Serve a preview request through the instance pinned to `sha`, or the live one when it serves `sha`.
  */
-export async function servePreview(event: Parameters<typeof toWebRequest>[0], sha: string, segment: string) {
-  const request = toWebRequest(event)
+export async function servePreview(event: RequestEvent, sha: string, segment: string) {
+  const request = event.req
   const url = new URL(request.url)
   // The content handler answers under `/__nuxt_content`.
   url.pathname = url.pathname.replace(`/api/content${segment}`, '/__nuxt_content')

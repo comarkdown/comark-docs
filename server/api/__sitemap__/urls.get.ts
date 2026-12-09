@@ -1,5 +1,6 @@
 import type { NavigationItem } from 'comark-content'
 import { content } from '../../content'
+import { defineEventHandler } from 'nuxt/server'
 
 /** Sitemap source for `@nuxtjs/sitemap`. */
 export default defineEventHandler(async () => {

@@ -2,6 +2,7 @@ import type { NavigationItem } from 'comark-content'
 import { useAppConfig } from 'nitropack/runtime'
 import { joinURL } from 'ufo'
 import { content } from '../content'
+import { defineEventHandler } from 'nuxt/server'
 
 // RSS 2.0 feed of every docs page, last-modified dates from git. ISR-cached; purged by the push webhook.
 
@@ -27,7 +28,7 @@ const escapeXml = (value: string) =>
 export default defineEventHandler(async (event) => {
   const navigation = await content.navigation()
   const site = getSiteConfig(event)
-  const appConfig = useAppConfig(event)
+  const appConfig = useAppConfig()
   const siteUrl = site.url || '/'
   const siteName = appConfig.seo?.siteName || site.name || ''
   const rssTitle = appConfig.docs?.rss?.title || `${siteName} Documentation`
@@ -91,7 +92,7 @@ ${items}
 </rss>
 `
 
-  setHeader(event, 'Content-Type', 'application/rss+xml; charset=utf-8')
+  event.res.headers.set('content-type', 'application/rss+xml; charset=utf-8')
   return xml
 })
 

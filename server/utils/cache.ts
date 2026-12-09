@@ -1,6 +1,7 @@
 import { createStorage, type Driver, type Storage } from 'unstorage'
 import memoryDriver from 'unstorage/drivers/memory'
 import vercelRuntimeCache from 'unstorage/drivers/vercel-runtime-cache'
+import { useRuntimeConfig } from 'nuxt/server'
 
 /** Whether the Vercel Runtime Cache is available (i.e. running on Vercel). */
 function cacheAvailable(): boolean {

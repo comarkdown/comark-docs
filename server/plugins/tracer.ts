@@ -24,7 +24,7 @@ export default defineNitroPlugin((nitro) => {
 
   const handler = nitro.h3App.handler
   nitro.h3App.handler = (event) => {
-    const requestContext = propagation.extract(context.active(), getRequestHeaders(event))
+    const requestContext = propagation.extract(context.active(), event.node.req.headers)
     return context.with(requestContext, () => handler(event))
   }
 
