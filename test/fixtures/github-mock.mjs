@@ -86,7 +86,8 @@ function answer(url) {
     return json(touching.slice(0, Number(url.searchParams.get('per_page') ?? 30)).map(apiCommit))
   }
 
-  if (/^\/commits\/[^/]+\/pulls$/.test(route)) return json([])
+  // The token the docs ask for reads contents only, so GitHub refuses the pull requests of a commit.
+  if (/^\/commits\/[^/]+\/pulls$/.test(route)) return json({ message: 'Resource not accessible by personal access token' }, 403)
 
   if ((match = route.match(/^\/commits\/([^/]+)$/))) {
     const commit = history(state, match[1])?.[0]

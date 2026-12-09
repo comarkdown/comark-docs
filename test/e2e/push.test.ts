@@ -156,6 +156,8 @@ describe('a push to the production branch', () => {
     expect(await push([CONFIGURATION])).toEqual([...pagePurges('/getting-started/configuration'), ...GLOBALS, ...warm(second)].sort())
     expect(await head()).toBe(second)
     expect(await page('/getting-started/configuration')).toContain('Pushed without a build.')
+    // Production search loads the new commit's index, which needs no pull request access on the token.
+    expect((await fetch(`${baseURL}/api/content/blob/${second}/manifest.json`)).status).toBe(200)
   })
 
   it('purges every page when a title changes', async () => {

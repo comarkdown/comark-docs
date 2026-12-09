@@ -21,5 +21,5 @@ export default defineEventHandler(async (event) => {
     ? await resolveGitRef(branch)
     : await resolveContentSha(branch, useRuntimeConfig(event).docs.contentDir, { cacheMisses: true })
 
-  return { sha: await authorizePreviewSha(sha) }
+  return { sha: await authorizeCommit(sha) }
 })

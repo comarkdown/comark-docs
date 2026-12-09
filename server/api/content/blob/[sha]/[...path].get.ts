@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   // Fork PR commits are fetchable through the upstream repo, so a well-formed SHA is not enough:
   // only commits in upstream history or vouched for by a PR may render here (404 otherwise).
   // Also resolves short SHAs so one commit pins one content instance.
-  const fullSha = await authorizePreviewSha(sha)
+  const fullSha = await authorizeCommit(sha)
 
   // Head-of-branch requests reuse the shared prod instance; `servePreview()` handles that.
   return servePreview(event, fullSha, `/blob/${rawSha}`)

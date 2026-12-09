@@ -29,6 +29,14 @@ function getPreviewContent(sha: string): AnyComarkContent {
 }
 
 /**
+ * {@link authorizePreviewSha}, skipped for the commit production serves.
+ * Production search loads that commit's index, so it must not need pull request access on the token.
+ */
+export async function authorizeCommit(sha: string): Promise<string> {
+  return sha === (await content.manifest()).ref ? sha : authorizePreviewSha(sha)
+}
+
+/**
  * Serve a preview request through the instance pinned to `sha`, or the live one when it serves `sha`.
  */
 export async function servePreview(event: Parameters<typeof toWebRequest>[0], sha: string, segment: string) {

@@ -14,5 +14,5 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Invalid commit SHA' })
   }
 
-  return { sha: await authorizePreviewSha(sha) }
+  return { sha: await authorizeCommit(sha) }
 })

@@ -18,5 +18,5 @@ export default defineEventHandler(async (event) => {
   }
 
   const sha = await resolvePullPreviewSha(number)
-  return { sha: await authorizePreviewSha(sha) }
+  return { sha: await authorizeCommit(sha) }
 })
