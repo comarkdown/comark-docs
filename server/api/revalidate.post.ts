@@ -70,7 +70,6 @@ export default defineEventHandler(async (event) => {
     return { ok: true, skipped: 'no-content-changes' }
   }
 
-  const buildId = useRuntimeConfig(event).app.buildId
   const pathsToPurge = new Set<string>()
   const byReason = new Map<PurgeReason, Set<string>>()
   const rawPathFor = (path: string): string => new URL(rawUrl(event, path)).pathname
@@ -87,7 +86,7 @@ export default defineEventHandler(async (event) => {
   // A removed page is purged too, so it stops being served.
   for (const path of [...changed, ...removed]) {
     addPath('page', path)
-    addPath('payload', payloadUrlForPage(path, buildId))
+    addPath('payload', payloadUrlForPage(path))
     addPath('raw', rawPathFor(path))
   }
 
@@ -97,7 +96,7 @@ export default defineEventHandler(async (event) => {
     for (const item of Object.values(items)) {
       if (item.meta.kind !== 'document') continue
       addPath('nav', item.path)
-      addPath('nav', payloadUrlForPage(item.path, buildId))
+      addPath('nav', payloadUrlForPage(item.path))
       addPath('nav', rawPathFor(item.path))
     }
   }

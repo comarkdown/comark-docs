@@ -96,7 +96,8 @@ const GLOBALS = ['/llms-full.txt', '/llms.txt', '/rss.xml', '/sitemap.md', '/sit
 const warm = (sha: string) => [`warm /api/content/blob/${sha}/manifest.json`, `warm /api/content/blob/${sha}/snapshot/default.json`]
 const pagePurges = (path: string) => [
   `purge ${path}`,
-  `purge ${path === '/' ? '' : path}/_payload.json?_b=<build>`,
+  // Nuxt 4.7 adds no `_b` build query to the payload URL of a cached route: the ISR rules cache every page.
+  `purge ${path === '/' ? '' : path}/_payload.json`,
   `purge /raw${path === '/' ? '/index' : path}.md`,
 ]
 
@@ -106,7 +107,7 @@ describe('a push to the production branch', () => {
   beforeAll(async () => {
     recorder = createServer((req, res) => {
       const kind = req.headers['x-prerender-revalidate'] === 'push-test-bypass' ? 'purge' : 'warm'
-      recorded.push(`${kind} ${req.url!.replace(/_b=[^&]+/, '_b=<build>')}`)
+      recorded.push(`${kind} ${req.url}`)
       res.setHeader('content-type', 'application/json')
       res.end('{}')
     })
