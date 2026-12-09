@@ -143,6 +143,23 @@ describe('a push to the production branch', () => {
     recorder?.close()
   })
 
+  it('refuses a push signed with another secret, and purges nothing', async () => {
+    recorded.length = 0
+    const body = JSON.stringify({ ref: 'refs/heads/main', repository: { full_name: REPO }, commits: [] })
+    const response = await fetch(`${baseURL}/api/revalidate`, {
+      method: 'POST',
+      body,
+      headers: {
+        'content-type': 'application/json',
+        'x-github-event': 'push',
+        'x-hub-signature-256': `sha256=${createHmac('sha256', 'wrong-secret').update(body).digest('hex')}`,
+        'x-forwarded-host': recorderHost,
+      },
+    })
+    expect(response.status).toBe(401)
+    expect(recorded).toEqual([])
+  })
+
   it('serves the last commit touching the content directory', async () => {
     expect(await head()).toBe(first)
     expect(await page('/getting-started/configuration')).not.toContain('Pushed without a build.')

@@ -4,11 +4,6 @@ import { github } from 'forges/github'
 import { fetchLastContentCommit } from '../../utils/github'
 import { createError, useRuntimeConfig } from 'nuxt/server'
 
-export interface GitHubPushPayload {
-  ref?: string
-  repository?: { full_name?: string }
-}
-
 /** Constant-time string comparison. */
 export function safeCompare(a: string, b: string): boolean {
   const ha = createHash('sha256').update(a).digest()

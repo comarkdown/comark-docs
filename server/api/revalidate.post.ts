@@ -1,4 +1,5 @@
-import { verify } from '@octokit/webhooks-methods'
+import { repoSlug, WebhookVerificationError, type ForgeEvent } from 'forges'
+import { github } from 'forges/github'
 import { rawUrl } from '#agent-discovery'
 import { DEFAULT_CONTENT_NAME } from 'comark-content'
 import { waitUntil } from '@vercel/functions'
@@ -25,18 +26,13 @@ export default defineEventHandler(async (event) => {
     throw createError({ status: 501, statusText: 'Revalidation webhook is not configured' })
   }
 
-  const signature = getRequestHeader(event, 'x-hub-signature-256')
-  if (!signature) {
-    throw createError({ status: 401, statusText: 'Missing signature' })
-  }
-
-  const raw = await event.req.text()
-  if (!raw) {
-    throw createError({ status: 400, statusText: 'Empty body' })
-  }
-
-  if (!(await verify(secret, raw, signature))) {
-    throw createError({ status: 401, statusText: 'Invalid signature' })
+  // Checks `x-hub-signature-256` against the exact body bytes, then turns the delivery into normalised events.
+  let events: ForgeEvent[]
+  try {
+    events = await github({ webhookSecret: secret }).webhooks.ingest({ headers: event.req.headers, body: await event.req.text() })
+  } catch (error) {
+    if (error instanceof WebhookVerificationError) throw createError({ status: 401, statusText: 'Invalid signature' })
+    throw error
   }
 
   const requestId = getRequestHeader(event, 'x-vercel-id') ?? getRequestHeader(event, 'x-request-id') ?? 'local'
@@ -44,24 +40,26 @@ export default defineEventHandler(async (event) => {
   const tag = `[revalidate:${requestId}${deliveryId ? `:${deliveryId}` : ''}]`
   const timings = createTimings()
 
-  const githubEvent = getRequestHeader(event, 'x-github-event')
-  if (githubEvent !== 'push') {
+  // A branch creation or deletion is a `ref` event, not a push.
+  const push = events.find((forgeEvent) => forgeEvent.detail?.type === 'push')
+  if (push?.detail?.type !== 'push') {
+    const githubEvent = getRequestHeader(event, 'x-github-event')
     console.log(`${tag} skipped: ${githubEvent ?? 'unknown'} event`)
     return { ok: true, skipped: 'not-a-push-event', event: githubEvent }
   }
 
-  const payload = JSON.parse(raw) as GitHubPushPayload
   const expectedRef = `refs/heads/${targetBranch()}`
 
   const repo = githubRepo()
-  if (payload.repository?.full_name && payload.repository.full_name !== repo) {
-    console.log(`${tag} skipped: repo=${payload.repository.full_name} !== expected=${repo}`)
-    return { ok: true, skipped: 'wrong-repo', expected: repo, received: payload.repository.full_name }
+  const received = push.repo && repoSlug(push.repo)
+  if (received && received !== repo) {
+    console.log(`${tag} skipped: repo=${received} !== expected=${repo}`)
+    return { ok: true, skipped: 'wrong-repo', expected: repo, received }
   }
 
-  if (payload.ref !== expectedRef) {
-    console.log(`${tag} skipped: ref=${payload.ref} !== expected=${expectedRef}`)
-    return { ok: true, skipped: 'non-target-branch', expected: expectedRef, received: payload.ref }
+  if (push.detail.ref !== expectedRef) {
+    console.log(`${tag} skipped: ref=${push.detail.ref} !== expected=${expectedRef}`)
+    return { ok: true, skipped: 'non-target-branch', expected: expectedRef, received: push.detail.ref }
   }
 
   // Moves production to the last commit touching the content directory, and compares it with the one served before.
