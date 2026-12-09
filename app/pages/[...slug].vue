@@ -23,7 +23,8 @@ const layout = inject<Ref<NavigationLayout>>('layout')
 const { data: page } = await useAsyncData(`${content.value.routeBase}:${content.value.path}`, () =>
   content.value.client.get(content.value.path)
 )
-if (!page.value) {
+// `.navigation.yml` files also resolve by path.
+if (page.value?.meta.extension !== '.md') {
   // A directory without an index page (e.g. /getting-started) redirects to its first page.
   const firstLeaf = findFirstLeaf(navigation?.value, prefixLink(content.value.path, content.value.routeBase))
   if (firstLeaf) {

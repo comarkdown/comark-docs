@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { addServerPlugin, createResolver, defineNuxtModule, resolvePath, useLogger } from '@nuxt/kit'
 import { defu } from 'defu'
 import type { ModuleOptions as AgentDiscoveryOptions } from 'nuxt-agent-discovery'
+import type { ModuleOptions as LlmsOptions } from 'nuxt-llms'
 import type { BuildContent } from '../../shared/types/build-content'
 import { getGitBranch, getGitEnv, getGitRoot, getLocalGitInfo } from '../../utils/git'
 import { getPackageJsonMetadata, inferSiteURL, resolveContentDir } from './utils'
@@ -55,6 +56,7 @@ export default defineNuxtModule<ComarkDocsOptions>({
       appConfig: Record<string, Record<string, unknown> | undefined>
       mcp?: false | { name?: string; version?: string; route?: string }
       agentDiscovery?: AgentDiscoveryOptions
+      llms?: Partial<LlmsOptions>
     }
 
     // This module is listed first in the layer's nuxt.config, so what is seeded below (`site`, `mcp`,
@@ -153,6 +155,15 @@ export default defineNuxtModule<ComarkDocsOptions>({
     if (rawMcpOptions !== false) {
       nuxtOptions.mcp = mcp
     }
+
+    // nuxt-llms registers no routes without a domain.
+    nuxtOptions.llms = defu(nuxtOptions.llms, {
+      domain: nuxtOptions.site?.url || (nuxt.options.dev ? nuxt.options.devServer.url : undefined),
+      full: {
+        title: `Full documentation of ${siteName}`,
+        description: 'Every page of the documentation in a single file.',
+      },
+    }) as LlmsOptions
 
     // What nuxt-agent-discovery cannot know: the MCP server card describing the toolkit's endpoint under the
     // same name, and the deprecated `comarkDocs.skills` alias.

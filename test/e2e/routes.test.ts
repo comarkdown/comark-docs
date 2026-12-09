@@ -36,6 +36,8 @@ describe('pages', () => {
     [`/${NOT_FOUND_SLUG}`, 'text/html'],
     [`/getting-started/${NOT_FOUND_SLUG}`, 'text/html'],
     [`/raw/${NOT_FOUND_SLUG}.md`, 'text/markdown'],
+    ['/getting-started/.navigation', 'text/html'],
+    ['/raw/getting-started/.navigation.md', 'text/markdown'],
   ])('%s returns a %s 404', async (path, type) => {
     const response = await fetchPath(path, { accept: type })
     expect(response.status).toBe(404)
