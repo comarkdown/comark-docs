@@ -1,7 +1,6 @@
 import { createStorage, type Driver, type Storage } from 'unstorage'
 import memoryDriver from 'unstorage/drivers/memory'
 import vercelRuntimeCache from 'unstorage/drivers/vercel-runtime-cache'
-import { useRuntimeConfig } from 'nuxt/server'
 
 /** Whether the Vercel Runtime Cache is available (i.e. running on Vercel). */
 function cacheAvailable(): boolean {
@@ -15,27 +14,16 @@ function runtimeCacheDriver(base: string, ttl?: number): Driver {
 }
 
 /**
- * Bump when content parser/plugin configuration, relevant parser dependencies, or cached derived
- * data changes. Keeping this explicit lets unrelated deployments reuse immutable content artifacts.
- */
-export const CONTENT_PARSER_VERSION = 'v8'
-
-/** The parser version, plus a hash of the site's `comarkDocs.highlighter` when it sets one. */
-function parserVersion(highlighterVersion = useRuntimeConfig().docs.highlighterVersion): string {
-  return highlighterVersion ? `${CONTENT_PARSER_VERSION}-${highlighterVersion}` : CONTENT_PARSER_VERSION
-}
-
-/**
  * A ref pinned via `withRef()` is treated as immutable, so it can be cached for a long time.
  */
 const IMMUTABLE_TTL = 60 * 60 * 24
 
 /**
  * Comark cache: index, parsed bodies and artifacts of every commit, and the live commit Nuxt Content serves.
- * Base namespace is per parser version and keys are per-sha.
+ * One namespace per build: a new build may parse differently (plugins, their options, comark upgrades).
  */
-export function contentCacheDriver(highlighterVersion: string): Driver {
-  return runtimeCacheDriver(`content:${parserVersion(highlighterVersion)}`, IMMUTABLE_TTL)
+export function contentCacheDriver(buildId: string): Driver {
+  return runtimeCacheDriver(`content:${buildId}`, IMMUTABLE_TTL)
 }
 
 /**
@@ -56,7 +44,7 @@ export function refCacheDriver(ttl: number): Driver {
  * Namespace is per-sha and keys start with `gh:`.
  */
 export function shaCacheStorage(sha: string): Storage {
-  return createStorage({ driver: runtimeCacheDriver(`content:${parserVersion()}:${sha}`, IMMUTABLE_TTL) })
+  return createStorage({ driver: runtimeCacheDriver(`content:sha:${sha}`, IMMUTABLE_TTL) })
 }
 
 /** Short TTL. `branch` is mutable. */

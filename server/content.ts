@@ -40,7 +40,6 @@ export const content = createNuxtContent({
         // The webhook moves production at once, `checkEvery` (seconds) bounds recovery when a delivery fails.
         ref: lastCommit(branch, { checkEvery: (env.VERCEL_ENV === 'production' ? 60 : 10) * 60 }),
       }),
-  // Bump CONTENT_PARSER_VERSION in `utils/cache.ts` when these plugins or their options change cached output.
   plugins: [
     markdown({
       comark: {
@@ -60,5 +59,5 @@ export const content = createNuxtContent({
     yaml({ listingFields: LISTING_FIELDS }),
     tracer && tracingOtel({ tracer }),
   ],
-  cache: { driver: contentCacheDriver(build.highlighterVersion) },
+  cache: { driver: contentCacheDriver(build.buildId) },
 })

@@ -7,5 +7,6 @@ export interface BuildContent {
   contentDir: string
   /** Absolute, on the build machine: read in dev only. */
   contentPath: string
-  highlighterVersion: string
+  /** Nuxt's build ID: names the content cache namespace. */
+  buildId: string
 }

@@ -58,10 +58,10 @@ does, so a nonexistent branch can't be replayed into one GitHub API call per req
 the last content commit, stores it, and returns the pages that changed. The webhook then purges those pages, and
 every page when the navigation changed. If the webhook fails, production follows within one hour.
 
-Parsed manifests and bodies live under a parser-version + content-SHA namespace. Vercel
-Runtime Cache persists across deployments within an environment, so unrelated deployments can reuse
-immutable content artifacts. `CONTENT_PARSER_VERSION` must be bumped when parser/plugin configuration,
-relevant parser dependencies, or cached derived data changes.
+Parsed manifests and bodies live under a namespace named after Nuxt's build ID. Vercel Runtime Cache
+persists across deployments within an environment, so each build gets its own: a new build may parse
+differently (plugins, their options, comark upgrades) and must not read what an older build stored. Content
+pushes don't redeploy, so a namespace lasts until the next code change.
 
 **Client-side navigation** fetches `_payload.json` alongside the page, and Vercel's ISR default
 (`max-age=0, must-revalidate`) means the browser revalidates it on every navigation rather than

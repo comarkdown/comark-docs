@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { addServerPlugin, createResolver, defineNuxtModule, resolvePath, useLogger } from '@nuxt/kit'
 import { defu } from 'defu'
 import type { ModuleOptions as AgentDiscoveryOptions } from 'nuxt-agent-discovery'
@@ -240,11 +239,6 @@ export default defineNuxtModule<ComarkDocsOptions>({
       ? await resolvePath(options.highlighter, { cwd: rootDir })
       : resolve('../../utils/highlighter.ts')
     nuxt.options.alias['#comark-docs/highlighter'] = highlighter
-    // A site's highlighter changes the parsed output, so it gets its own content cache namespace. The hash covers
-    // this file only, not what it imports; the configuration page says so.
-    nuxt.options.runtimeConfig.docs.highlighterVersion = options.highlighter
-      ? createHash('sha256').update(readFileSync(highlighter)).digest('hex').slice(0, 8)
-      : ''
 
     // Read by `server/content.ts`, which also runs at build outside Nitro: here, and in the server through `nitro.replace`.
     const { docs } = nuxt.options.runtimeConfig
@@ -252,7 +246,7 @@ export default defineNuxtModule<ComarkDocsOptions>({
       ...docs.github,
       contentDir: docs.contentDir,
       contentPath: docs.contentPath,
-      highlighterVersion: docs.highlighterVersion,
+      buildId: nuxt.options.buildId,
     } satisfies BuildContent)
     nuxt.options.nitro.replace = defu(nuxt.options.nitro.replace, {
       'process.env.COMARK_DOCS_CONTENT': JSON.stringify(process.env.COMARK_DOCS_CONTENT),
