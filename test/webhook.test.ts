@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ContentListFile } from 'comark-content'
 import type { GitHubCommit } from '../server/utils/github'
-import { changesForPush, diffContent, indexByFileKey, payloadUrlForPage } from '../server/utils/webhook'
+import { changesForPush, contentCacheTags, diffContent, indexByFileKey } from '../server/utils/webhook'
 
 const commit = (partial: GitHubCommit): GitHubCommit => partial
 
@@ -61,12 +61,19 @@ describe('changesForPush', () => {
   })
 })
 
-describe('payloadUrlForPage', () => {
-  it('matches the `_b` query param Nuxt requests (`nuxt/dist/app/composables/payload.js`)', () => {
-    expect(payloadUrlForPage('/')).toBe('/_payload.json')
-    expect(payloadUrlForPage('/guide/intro')).toBe('/guide/intro/_payload.json')
-    expect(payloadUrlForPage('/guide', 'abc123')).toBe('/guide/_payload.json?_b=abc123')
-    expect(payloadUrlForPage('/', 'abc123')).toBe('/_payload.json?_b=abc123')
+describe('contentCacheTags', () => {
+  it('gives a page and its payload the same tag', () => {
+    expect(contentCacheTags('/guide/intro')).toEqual(['content', 'content:/guide/intro'])
+    expect(contentCacheTags('/guide/intro/_payload.json')).toEqual(['content', 'content:/guide/intro'])
+    expect(contentCacheTags('/')).toEqual(['content', 'content:/'])
+    expect(contentCacheTags('/_payload.json')).toEqual(['content', 'content:/'])
+  })
+
+  it('leaves previews untagged, since production pushes never invalidate them', () => {
+    expect(contentCacheTags('/tree/main/guide')).toEqual([])
+    expect(contentCacheTags('/blob/abc1234/guide/_payload.json')).toEqual([])
+    expect(contentCacheTags('/pr/1/guide')).toEqual([])
+    expect(contentCacheTags('/treehouse')).toEqual(['content', 'content:/treehouse'])
   })
 })
 

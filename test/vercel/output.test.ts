@@ -1,5 +1,5 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { expectSelfContainedBundle } from '../server-bundle'
@@ -31,7 +31,6 @@ interface Route {
 
 interface PrerenderConfig {
   expiration: number | false
-  bypassToken?: string
 }
 
 const readJSON = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T
@@ -118,18 +117,6 @@ describe('ISR', () => {
     const resolved = resolveFunction(path)
     expect(resolved?.dest).toBeDefined()
     expect(resolved?.expiration).toBeUndefined()
-  })
-
-  // The push webhook purges pages with it, without one content updates wait for the TTL.
-  it('gives every ISR function the same bypass token', () => {
-    const configs = filesIn(functionsDir)
-      .filter((file) => file.endsWith('.prerender-config.json'))
-      .map((file) => ({ file: relative(functionsDir, file), ...readJSON<PrerenderConfig>(file) }))
-
-    expect(configs.length).toBeGreaterThan(0)
-    // File names only: the token itself must not reach the logs.
-    expect(configs.filter((config) => !config.bypassToken).map((config) => config.file), 'build with `VERCEL_BYPASS_TOKEN` set').toEqual([])
-    expect(new Set(configs.map((config) => config.bypassToken)).size).toBe(1)
   })
 })
 

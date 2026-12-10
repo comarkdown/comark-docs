@@ -101,11 +101,6 @@ export default defineNuxtConfig({
     externals: { inline: ['comark/'] },
     // MCP tool handlers reach the request through `useEvent()`.
     experimental: { asyncContext: true },
-    vercel: {
-      config: {
-        bypassToken: process.env.VERCEL_BYPASS_TOKEN,
-      },
-    },
   },
   experimental: {
     payloadExtraction: 'client',

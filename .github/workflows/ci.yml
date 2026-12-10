@@ -52,7 +52,6 @@ jobs:
       - run: pnpm build
         env:
           NITRO_PRESET: vercel
-          VERCEL_BYPASS_TOKEN: ci-placeholder-bypass-token-0000000000
       - run: pnpm test:vercel
 
   # The layer as a site installs it: packed, outside the workspace, built in a fresh app.

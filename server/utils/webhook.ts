@@ -65,12 +65,22 @@ function isNavConfigFile(file: string): boolean {
 }
 
 /**
- * The payload URL a client-side navigation fetches for `path`
+ * Vercel cache tags for a production response at `pathname`, which the push webhook invalidates.
+ * - `content` on every response, for navigation changes.
+ * - `content:<path>` per page, shared with its `_payload.json`.
+ * Previews follow their own ref, so they get none.
  */
-export function payloadUrlForPage(path: string, buildId?: string): string {
-  const base = path === '/' ? '/_payload.json' : `${path.replace(/\/$/, '')}/_payload.json`
-  return buildId ? `${base}?_b=${buildId}` : base
+export function contentCacheTags(pathname: string): string[] {
+  if (/^\/(?:tree|blob|pr)\//.test(pathname)) return []
+  return ['content', contentTag(pathname)]
 }
+
+export function contentTag(pathname: string): string {
+  return `content:${pathname.replace(/\/?_payload\.json$/, '') || '/'}`
+}
+
+/** Rebuilt from the whole tree, so any content change invalidates them. */
+export const CONTENT_INDEXES = ['/llms.txt', '/llms-full.txt', '/rss.xml', '/sitemap.xml', '/sitemap.md']
 
 /** `default/<stem><ext>` (a manifest key) → page path, the reverse of what the path-keyed manifest gives. */
 export function indexByFileKey(items: Record<string, ContentListFile>): Map<string, string> {
