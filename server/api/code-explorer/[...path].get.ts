@@ -1,9 +1,10 @@
 import { resolve } from 'node:path'
 import { parseMarkdown, type MarkdownDocument } from 'comark'
-import rangi from 'comark/plugins/rangi'
+import rangi from '@comark/plugin-rangi'
 import fs from 'comark-content/sources/fs'
 import forge from 'comark-content/sources/forge'
 import { geistTheme } from '../../../utils/geist.ts'
+import { createError, defineEventHandler, getRouterParam, useRuntimeConfig } from 'nuxt/server'
 
 // A read source for one example directory. Dev: working tree. Prod: authenticated GitHub — the repo may be
 // private, so the provider carries the token. Mirrors {@link contentSource}'s dev/prod split.
@@ -38,7 +39,7 @@ export default defineEventHandler(async (event) => {
   const segments = fullPath.split('/')
 
   if (segments.length < 3) {
-    throw createError({ statusCode: 400, message: 'Expected: {org}/{repo}[@branch]/{path}' })
+    throw createError({ status: 400, message: 'Expected: {org}/{repo}[@branch]/{path}' })
   }
 
   const org = segments[0]!
@@ -59,19 +60,19 @@ export default defineEventHandler(async (event) => {
   // against the repo root — validate both (see `utils/refs.ts`).
   const branch = parseRef(rawBranch)
   if (!branch) {
-    throw createError({ statusCode: 400, message: 'Invalid branch or commit SHA' })
+    throw createError({ status: 400, message: 'Invalid branch or commit SHA' })
   }
 
   const dirPath = parseRepoPath(segments.slice(2).join('/'))
   if (!dirPath) {
-    throw createError({ statusCode: 400, message: 'Invalid path' })
+    throw createError({ status: 400, message: 'Invalid path' })
   }
 
   // This endpoint carries the GitHub token: only proxy the content repo and explicitly allowed extras.
-  const { docs } = useRuntimeConfig(event)
+  const { docs } = useRuntimeConfig()
   const allowedRepos = new Set([`${docs.github.owner}/${docs.github.repo}`, ...(docs.codeExplorer?.allowRepos ?? [])])
   if (!allowedRepos.has(`${org}/${repoName}`)) {
-    throw createError({ statusCode: 403, message: `Repository ${org}/${repoName} is not allowed` })
+    throw createError({ status: 403, message: `Repository ${org}/${repoName} is not allowed` })
   }
 
   const source = exampleSource(`${org}/${repoName}`, branch, dirPath)
@@ -80,7 +81,7 @@ export default defineEventHandler(async (event) => {
 
   if (files.length > MAX_FILES) {
     throw createError({
-      statusCode: 413,
+      status: 413,
       message: `${dirPath} has ${files.length} readable files, over the ${MAX_FILES} limit for the code explorer`,
     })
   }

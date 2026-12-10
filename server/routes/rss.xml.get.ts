@@ -1,6 +1,8 @@
 import type { NavigationItem } from 'comark-content'
 import { useAppConfig } from 'nitropack/runtime'
 import { joinURL } from 'ufo'
+import { content } from '../content'
+import { defineEventHandler } from 'nuxt/server'
 
 // RSS 2.0 feed of every docs page, last-modified dates from git. ISR-cached; purged by the push webhook.
 
@@ -24,10 +26,9 @@ const escapeXml = (value: string) =>
     .replaceAll("'", '&apos;')
 
 export default defineEventHandler(async (event) => {
-  const content = await getProdContent()
   const navigation = await content.navigation()
   const site = getSiteConfig(event)
-  const appConfig = useAppConfig(event)
+  const appConfig = useAppConfig()
   const siteUrl = site.url || '/'
   const siteName = appConfig.seo?.siteName || site.name || ''
   const rssTitle = appConfig.docs?.rss?.title || `${siteName} Documentation`
@@ -52,7 +53,7 @@ export default defineEventHandler(async (event) => {
   }
   collect(navigation)
 
-  const dates = await lastModifiedDates(pages.map((page) => page.repoPath))
+  const dates = await lastModifiedDates(pages.map((page) => page.repoPath), (await content.manifest()).ref)
 
   const items = pages
     .map((page) => {
@@ -91,12 +92,12 @@ ${items}
 </rss>
 `
 
-  setHeader(event, 'Content-Type', 'application/rss+xml; charset=utf-8')
+  event.res.headers.set('content-type', 'application/rss+xml; charset=utf-8')
   return xml
 })
 
 /** repoPath → ISO date of the last commit touching it. */
-async function lastModifiedDates(repoPaths: string[]): Promise<Map<string, string>> {
+async function lastModifiedDates(repoPaths: string[], rev = targetBranch()): Promise<Map<string, string>> {
   const dates = new Map<string, string>()
 
   if (import.meta.dev) {
@@ -110,7 +111,6 @@ async function lastModifiedDates(repoPaths: string[]): Promise<Map<string, strin
   }
 
   // One aliased GraphQL query for every file at the pinned SHA, cached per SHA (pushes advance it and purge).
-  const rev = getHeadRef()
   const cache = shaCacheStorage(rev)
   const cacheKey = 'gh:rss-dates'
   const cached = await cache.getItem<Record<string, string>>(cacheKey)

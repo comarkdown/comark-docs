@@ -72,7 +72,7 @@ describe('authorizePreviewSha', () => {
       pulls: [{ number: 2, head: { sha: commit, repo: { full_name: 'attacker/comark-docs' } }, labels: [] }],
       compare: { status: 'diverged' },
     })
-    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ status: 404 })
   })
 
   it('allows a fork PR commit once a maintainer adds the preview label', async () => {
@@ -107,13 +107,13 @@ describe('authorizePreviewSha', () => {
       pulls: [],
       compare: notFound(),
     })
-    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ status: 404 })
   })
 
   it('rejects an unknown commit without further API calls', async () => {
     const commit = sha()
     const fetch = stubGitHub({ commit: notFound() })
-    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ status: 404 })
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 
@@ -129,8 +129,8 @@ describe('authorizePreviewSha', () => {
   it('caches denials so repeated probes cost no GitHub calls', async () => {
     const commit = sha()
     const fetch = stubGitHub({ commit: notFound() })
-    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ statusCode: 404 })
-    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ status: 404 })
+    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ status: 404 })
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 
@@ -165,7 +165,7 @@ describe('resolvePullPreviewSha', () => {
     stubGitHub({
       pull: { number, head: { sha: sha(), repo: { full_name: 'attacker/comark-docs' } }, labels: [] },
     })
-    await expect(resolvePullPreviewSha(number)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(resolvePullPreviewSha(number)).rejects.toMatchObject({ status: 404 })
   })
 
   it('resolves a fork PR once it carries the preview label', async () => {
@@ -184,6 +184,6 @@ describe('resolvePullPreviewSha', () => {
   it('rejects an unknown PR number', async () => {
     const number = prNumber++
     stubGitHub({ pull: notFound() })
-    await expect(resolvePullPreviewSha(number)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(resolvePullPreviewSha(number)).rejects.toMatchObject({ status: 404 })
   })
 })

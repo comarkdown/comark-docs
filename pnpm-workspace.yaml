@@ -9,11 +9,17 @@ allowBuilds:
 minimumReleaseAgeExclude:
   # First-party packages, published and consumed here in the same session.
   - '@comark/vue'
+  - '@nuxt/content'
   - '@nuxt/ui'
   - comark
   - comark-content
-  - nuxt-agent-discovery
 
 overrides:
-  # Keep the workspace on a single h3 major (v1), matching comark-content.
-  h3: ^1.15.11
+  # Nuxt Content v4 isn't on npm yet: nuxt/content#3956 (content that follows a branch).
+  '@nuxt/content': https://pkg.pr.new/@nuxt/content@3622fee
+  # Repeated from @nuxt/content, since pnpm does not apply a dependency's overrides.
+  # comark-content main with #191 (`forge()` follows a branch), until it's released.
+  comark-content: https://pkg.pr.new/comark-content@1f3ff27
+
+# The overrides above are pkg.pr.new tarballs.
+blockExoticSubdeps: false

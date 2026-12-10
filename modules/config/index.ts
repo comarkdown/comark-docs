@@ -1,8 +1,9 @@
-import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { addServerPlugin, createResolver, defineNuxtModule, resolvePath, useLogger } from '@nuxt/kit'
 import { defu } from 'defu'
 import type { ModuleOptions as AgentDiscoveryOptions } from 'nuxt-agent-discovery'
+import type { ModuleOptions as LlmsOptions } from 'nuxt-llms'
+import type { BuildContent } from '../../shared/types/build-content'
 import { getGitBranch, getGitEnv, getGitRoot, getLocalGitInfo } from '../../utils/git'
 import { getPackageJsonMetadata, inferSiteURL, resolveContentDir } from './utils'
 
@@ -54,6 +55,7 @@ export default defineNuxtModule<ComarkDocsOptions>({
       appConfig: Record<string, Record<string, unknown> | undefined>
       mcp?: false | { name?: string; version?: string; route?: string }
       agentDiscovery?: AgentDiscoveryOptions
+      llms?: Partial<LlmsOptions>
     }
 
     // This module is listed first in the layer's nuxt.config, so what is seeded below (`site`, `mcp`,
@@ -122,11 +124,10 @@ export default defineNuxtModule<ComarkDocsOptions>({
     })
 
     // Every field is overridable through `NUXT_DOCS_*`; secrets also fall back to their historical env
-    // names (GITHUB_TOKEN, WEBHOOK_SECRET, VERCEL_BYPASS_TOKEN) at runtime.
+    // names (GITHUB_TOKEN, WEBHOOK_SECRET) at runtime.
     nuxt.options.runtimeConfig.docs = defu(nuxt.options.runtimeConfig.docs, {
       githubToken: '',
       webhookSecret: '',
-      bypassToken: '',
       // Feeds the OpenAPI document.
       version: meta.version || '0.0.0',
       github: {
@@ -152,6 +153,15 @@ export default defineNuxtModule<ComarkDocsOptions>({
     if (rawMcpOptions !== false) {
       nuxtOptions.mcp = mcp
     }
+
+    // nuxt-llms registers no routes without a domain.
+    nuxtOptions.llms = defu(nuxtOptions.llms, {
+      domain: nuxtOptions.site?.url || (nuxt.options.dev ? nuxt.options.devServer.url : undefined),
+      full: {
+        title: `Full documentation of ${siteName}`,
+        description: 'Every page of the documentation in a single file.',
+      },
+    }) as LlmsOptions
 
     // What nuxt-agent-discovery cannot know: the MCP server card describing the toolkit's endpoint under the
     // same name, and the deprecated `comarkDocs.skills` alias.
@@ -223,16 +233,23 @@ export default defineNuxtModule<ComarkDocsOptions>({
     const { resolve } = createResolver(import.meta.url)
     addServerPlugin(resolve('./runtime/server/plugins/llms'))
 
-    // The runtime parser imports the highlighter through this alias, and the snapshot module loads the same file.
+    // The content parser imports the highlighter through this alias.
     const highlighter = options.highlighter
       ? await resolvePath(options.highlighter, { cwd: rootDir })
       : resolve('../../utils/highlighter.ts')
     nuxt.options.alias['#comark-docs/highlighter'] = highlighter
-    // A site's highlighter changes the parsed output, so it gets its own content cache namespace. The hash covers
-    // this file only, not what it imports; the configuration page says so.
-    nuxt.options.runtimeConfig.docs.highlighterVersion = options.highlighter
-      ? createHash('sha256').update(readFileSync(highlighter)).digest('hex').slice(0, 8)
-      : ''
+
+    // Read by `server/content.ts`, which also runs at build outside Nitro: here, and in the server through `nitro.replace`.
+    const { docs } = nuxt.options.runtimeConfig
+    process.env.COMARK_DOCS_CONTENT = JSON.stringify({
+      ...docs.github,
+      contentDir: docs.contentDir,
+      contentPath: docs.contentPath,
+      buildId: nuxt.options.buildId,
+    } satisfies BuildContent)
+    nuxt.options.nitro.replace = defu(nuxt.options.nitro.replace, {
+      'process.env.COMARK_DOCS_CONTENT': JSON.stringify(process.env.COMARK_DOCS_CONTENT),
+    })
 
     // ISR rules here (not `$production`) so they merge cleanly across npm layers; content sections need a redeploy.
     if (!nuxt.options.dev && options.isr !== false) {
@@ -248,7 +265,7 @@ export default defineNuxtModule<ComarkDocsOptions>({
         '/pr/**': { isr, robots: 'noindex, nofollow' },
         // Raw markdown mirrors of every page, for agents.
         '/raw/**': { isr, robots: 'noindex' },
-        // Global content indexes, purged by the push webhook on content changes.
+        // Global content indexes, invalidated by the push webhook on content changes.
         '/llms.txt': { isr },
         '/llms-full.txt': { isr },
         '/sitemap.md': { isr },

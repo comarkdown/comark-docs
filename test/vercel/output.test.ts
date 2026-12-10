@@ -1,7 +1,8 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { readArtifact } from 'comark-content'
 import { expectSelfContainedBundle } from '../server-bundle'
 
 const outputDir = fileURLToPath(new URL('../../playground/.vercel/output/', import.meta.url))
@@ -31,7 +32,6 @@ interface Route {
 
 interface PrerenderConfig {
   expiration: number | false
-  bypassToken?: string
 }
 
 const readJSON = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T
@@ -64,10 +64,10 @@ function filesIn(dir: string): string[] {
     .map((entry) => join(entry.parentPath, entry.name))
 }
 
-/** Nitro inlines each server asset as a raw chunk named after the asset, exporting its contents as a string. */
+/** Nitro inlines each server asset as a raw chunk named after the asset, exporting a content artifact as a string. */
 async function readRawAsset<T>(name: string): Promise<T> {
   const chunk = (await import(join(serverDir, 'chunks/raw', `${name}.mjs`))) as { default: string }
-  return JSON.parse(chunk.default) as T
+  return (await readArtifact(JSON.parse(chunk.default))) as T
 }
 
 describe('routing', () => {
@@ -113,23 +113,11 @@ describe('ISR', () => {
     expect(resolveFunction(path)?.expiration).toBe(expiration)
   })
 
-  // Answers that must reflect the request: the webhook, the assistant stream, MCP and the pinned head commit.
-  it.each(['/api/revalidate', '/api/assistant', '/api/content/head', '/mcp'])('%s is not cached', (path) => {
+  // Answers that must reflect the request: the webhook, the assistant stream, MCP, and the content at the commit served.
+  it.each(['/api/revalidate', '/api/assistant', '/api/content/head', '/__nuxt_content/navigation', '/mcp'])('%s is not cached', (path) => {
     const resolved = resolveFunction(path)
     expect(resolved?.dest).toBeDefined()
     expect(resolved?.expiration).toBeUndefined()
-  })
-
-  // The push webhook purges pages with it, without one content updates wait for the TTL.
-  it('gives every ISR function the same bypass token', () => {
-    const configs = filesIn(functionsDir)
-      .filter((file) => file.endsWith('.prerender-config.json'))
-      .map((file) => ({ file: relative(functionsDir, file), ...readJSON<PrerenderConfig>(file) }))
-
-    expect(configs.length).toBeGreaterThan(0)
-    // File names only: the token itself must not reach the logs.
-    expect(configs.filter((config) => !config.bypassToken).map((config) => config.file), 'build with `VERCEL_BYPASS_TOKEN` set').toEqual([])
-    expect(new Set(configs.map((config) => config.bypassToken)).size).toBe(1)
   })
 })
 

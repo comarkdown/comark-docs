@@ -20,6 +20,20 @@ describe('pages', () => {
   })
 
   // The sitemap protocol requires absolute URLs, on the canonical origin rather than the serving host.
+  // The link and the dates are built from the page's file name, extension included.
+  it('links each page to its file on GitHub', async () => {
+    const html = await fetchPath(INTRO_PAGE.path).then((res) => res.text())
+    expect(html).toMatch(/\/edit\/[^"]+\/playground\/content\/1\.getting-started\/1\.introduction\.md"/)
+  })
+
+  // The payload URL carries no build ID, so the tag must: a code-only deploy can change what a payload holds.
+  it('tags a payload with the build and the content commit it serves', async () => {
+    const { id } = await fetchPath('/_nuxt/builds/latest.json').then((res) => res.json() as Promise<{ id: string }>)
+    const { sha } = await fetchPath('/api/content/head').then((res) => res.json() as Promise<{ sha: string }>)
+    const response = await fetchPath(`${INTRO_PAGE.path}/_payload.json`)
+    expect(response.headers.get('etag')).toBe(`W/"${id}-${sha}"`)
+  })
+
   it('lists absolute URLs on the site origin', () => {
     const offsite = locs.filter((loc) => !loc.startsWith(`${SITE_URL}/`))
     expect(offsite).toEqual([])
@@ -30,6 +44,8 @@ describe('pages', () => {
     [`/${NOT_FOUND_SLUG}`, 'text/html'],
     [`/getting-started/${NOT_FOUND_SLUG}`, 'text/html'],
     [`/raw/${NOT_FOUND_SLUG}.md`, 'text/markdown'],
+    ['/getting-started/.navigation', 'text/html'],
+    ['/raw/getting-started/.navigation.md', 'text/markdown'],
   ])('%s returns a %s 404', async (path, type) => {
     const response = await fetchPath(path, { accept: type })
     expect(response.status).toBe(404)
@@ -63,6 +79,13 @@ describe('agent routes', () => {
   ])('%s responds', async (path) => {
     const { response, failure } = await fetchWithFailure(path)
     expect(response.status, failure).toBe(200)
+  })
+
+  it('dates every page of the RSS feed from git', async () => {
+    const rss = await fetchPath('/rss.xml').then((res) => res.text())
+    const items = rss.match(/<item>[\s\S]*?<\/item>/g) ?? []
+    expect(items.length).toBeGreaterThan(5)
+    expect(items.filter((item) => !item.includes('<pubDate>'))).toEqual([])
   })
 
   // Cached routes answer with a redirect to the `/raw` twin rather than a rewrite.

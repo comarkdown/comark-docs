@@ -32,7 +32,11 @@ jobs:
       - run: pnpm dev:prepare
       - run: pnpm typecheck
       # Builds the playground: module setup, bundling, and the generated ISR route rules.
+      # The build reads content from GitHub: `GITHUB_REF_NAME` is `<n>/merge` on a pull request, which GitHub can't resolve.
       - run: pnpm build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NUXT_DOCS_GITHUB_BRANCH: ${{ github.sha }}
       - run: pnpm test:e2e
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -42,7 +46,7 @@ jobs:
       # can test the layer before a release. Requires the pkg.pr.new GitHub App.
       - run: pnpx pkg-pr-new publish --compact --no-template --pnpm
 
-  # The Vercel output as a deploy would get it: ISR functions and their TTLs, the bypass token, the server function.
+  # The Vercel output as a deploy would get it: ISR functions and their TTLs, the server function.
   vercel:
     runs-on: ubuntu-latest
 
@@ -51,8 +55,9 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm build
         env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NUXT_DOCS_GITHUB_BRANCH: ${{ github.sha }}
           NITRO_PRESET: vercel
-          VERCEL_BYPASS_TOKEN: ci-placeholder-bypass-token-0000000000
       - run: pnpm test:vercel
 
   # The layer as a site installs it: packed, outside the workspace, built in a fresh app.

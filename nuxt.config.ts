@@ -14,6 +14,7 @@ export default defineNuxtConfig({
     // `modules/` dir and dedupes by file path, so the extension is what keeps these from installing twice.
     resolve('./modules/config/index.ts'),
     resolve('./modules/css.ts'),
+    '@nuxt/content',
     // By path from this layer: a module name in a layer's `modules` resolves from the app, which can hoist other
     // versions than the ones the layer's components and Nuxt UI's runtime import, and their `#build` templates
     // then disagree. @nuxt/icon goes first so Nuxt UI finds it installed instead of resolving its own.
@@ -27,10 +28,11 @@ export default defineNuxtConfig({
     'nuxt-schema-org',
     '@nuxtjs/mcp-toolkit',
     'nuxt-llms',
-    'nuxt-workers',
     'nuxt-agent-discovery',
   ],
   ignore: ['content/**'],
+  // `server/content.ts` declares the content, served live at a commit chosen at runtime.
+  content: { compatibilityVersion: 4 },
   components: [
     // Markdown components keep the name Markdown addresses them by: `CodeExplorer`, not `ContentCodeExplorer`.
     // Not global: the pages pass them to `MarkdownDocument` themselves (see `app/utils/content-components.ts`).
@@ -89,8 +91,6 @@ export default defineNuxtConfig({
         'comark-docs > ai > @ai-sdk/gateway > @vercel/oidc',
         'js-yaml'
       ],
-      // Pre-bundling would break the wasm/worker assets sqlite loads relative to its module URL.
-      exclude: ['@sqlite.org/sqlite-wasm'],
     },
   },
   llms: {
@@ -101,11 +101,6 @@ export default defineNuxtConfig({
     externals: { inline: ['comark/'] },
     // MCP tool handlers reach the request through `useEvent()`.
     experimental: { asyncContext: true },
-    vercel: {
-      config: {
-        bypassToken: process.env.VERCEL_BYPASS_TOKEN,
-      },
-    },
   },
   experimental: {
     payloadExtraction: 'client',

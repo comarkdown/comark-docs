@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { joinURL } from 'ufo'
 import type { NavigationItem } from 'comark-content'
-import { Mermaid } from '@comark/vue/plugins/mermaid'
+import { Mermaid } from '@comark/plugin-beautiful-mermaid/vue'
 import * as prose from '@nuxt/ui/components/prose'
 
 definePageMeta({
@@ -23,7 +23,8 @@ const layout = inject<Ref<NavigationLayout>>('layout')
 const { data: page } = await useAsyncData(`${content.value.routeBase}:${content.value.path}`, () =>
   content.value.client.get(content.value.path)
 )
-if (!page.value) {
+// `.navigation.yml` files also resolve by path.
+if (page.value?.meta.extension !== '.md') {
   // A directory without an index page (e.g. /getting-started) redirects to its first page.
   const firstLeaf = findFirstLeaf(navigation?.value, prefixLink(content.value.path, content.value.routeBase))
   if (firstLeaf) {

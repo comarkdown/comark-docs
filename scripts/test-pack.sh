@@ -27,10 +27,8 @@ echo "› Copying the consumer fixture to $work/app"
 cp -R "$root/test/fixtures/consumer" "$work/app"
 cd "$work/app"
 
-# A git checkout like a real site, so the build-time content snapshot runs too.
-# The empty root commit gives the content commit a parent, as in any non-shallow clone.
+# A git checkout like a real site, so `modules/config` finds the content directory from git.
 git init -q
-git -c user.name=ci -c user.email=ci@localhost commit -q --allow-empty -m root
 git add -A
 git -c user.name=ci -c user.email=ci@localhost commit -qm fixture
 

@@ -11,6 +11,9 @@ import { gateway } from '@ai-sdk/gateway'
 import { z } from 'zod'
 import type { NavigationItem } from 'comark-content'
 import { getAgentDocument } from '#agent-discovery'
+import { content } from '../content'
+import { useAppConfig } from 'nitropack/runtime'
+import { createError, defineEventHandler, readBody, useRuntimeConfig } from 'nuxt/server'
 
 /** Keep the context bounded on a public endpoint: only the tail of long conversations is forwarded. */
 const MAX_MESSAGES = 20
@@ -32,26 +35,25 @@ function pageIndex(navigation: NavigationItem[]): string {
 export default defineEventHandler(async (event) => {
   const appConfig = useAppConfig()
   if (!appConfig.assistant?.enabled) {
-    throw createError({ statusCode: 404, message: 'Assistant is not enabled on this site' })
+    throw createError({ status: 404, message: 'Assistant is not enabled on this site' })
   }
 
   // The gateway authenticates with an API key locally and OIDC on Vercel.
   if (!process.env.AI_GATEWAY_API_KEY && !process.env.VERCEL_OIDC_TOKEN) {
-    throw createError({ statusCode: 503, message: 'Assistant is not configured: set AI_GATEWAY_API_KEY' })
+    throw createError({ status: 503, message: 'Assistant is not configured: set AI_GATEWAY_API_KEY' })
   }
 
   const { messages } = await readBody<{ messages: UIMessage[] }>(event)
   if (!Array.isArray(messages) || !messages.length) {
-    throw createError({ statusCode: 400, message: 'messages is required' })
+    throw createError({ status: 400, message: 'messages is required' })
   }
 
   const site = getSiteConfig(event)
   const siteName = appConfig.seo?.siteName || site.name || 'this site'
-  const content = await getProdContent()
   const navigation = await content.navigation()
 
   const result = streamText({
-    model: gateway(useRuntimeConfig(event).assistant.model),
+    model: gateway(useRuntimeConfig().assistant.model),
     system: `You are the documentation assistant of ${siteName} (${site.url}).
 
 Answer questions using ONLY the documentation. Ground every answer:

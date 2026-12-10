@@ -40,8 +40,8 @@ export default defineConfig({
         test: {
           name: 'smoke',
           include: ['test/e2e/**/*.test.ts', 'test/smoke/**/*.test.ts'],
-          // Reads the local build output, which a deployment does not have.
-          exclude: ['test/e2e/bundle.test.ts'],
+          // Read or start the local build output, which a deployment does not have.
+          exclude: ['test/e2e/bundle.test.ts', 'test/e2e/push.test.ts'],
           globalSetup: ['test/smoke/setup.ts'],
           environment: 'node',
           // Cold starts included.

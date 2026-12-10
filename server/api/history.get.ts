@@ -1,4 +1,6 @@
 import { withLeadingSlash } from 'ufo'
+import { content } from '../content'
+import { defineEventHandler, getQuery } from 'nuxt/server'
 
 /**
  * Commit history for a single content page.
@@ -63,7 +65,6 @@ export default defineEventHandler(async (event): Promise<PageHistory> => {
   const raw = getQuery(event).path
   const path = typeof raw === 'string' && raw ? withLeadingSlash(raw) : '/'
 
-  const content = await getProdContent()
   const branch = targetBranch()
 
   const item = await content.get(path)

@@ -1,3 +1,5 @@
+import { createError, defineEventHandler, getRouterParam } from 'nuxt/server'
+
 /**
  * The commit `/api/content/pr/:number`'s search artifacts actually come from: the PR's head SHA.
  *
@@ -9,14 +11,14 @@
 export default defineEventHandler(async (event) => {
   const rawNumber = getRouterParam(event, 'number')
   if (!rawNumber) {
-    throw createError({ statusCode: 400, statusMessage: 'Missing PR number' })
+    throw createError({ status: 400, statusText: 'Missing PR number' })
   }
 
   const number = parsePullNumber(rawNumber)
   if (!number) {
-    throw createError({ statusCode: 400, statusMessage: 'Invalid PR number' })
+    throw createError({ status: 400, statusText: 'Invalid PR number' })
   }
 
   const sha = await resolvePullPreviewSha(number)
-  return { sha: await authorizePreviewSha(sha) }
+  return { sha: await authorizeCommit(sha) }
 })

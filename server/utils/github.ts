@@ -2,21 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { createStorage } from 'unstorage'
 import { github } from 'forges/github'
 import { fetchLastContentCommit } from '../../utils/github'
-
-export interface GitHubCommit {
-  added?: string[]
-  removed?: string[]
-  modified?: string[]
-}
-
-export interface GitHubPushPayload {
-  ref?: string
-  /** Parent SHA of the ref before this push */
-  before?: string
-  commits?: GitHubCommit[]
-  head_commit?: GitHubCommit & { id?: string }
-  repository?: { full_name?: string }
-}
+import { createError, useRuntimeConfig } from 'nuxt/server'
 
 /** Constant-time string comparison. */
 export function safeCompare(a: string, b: string): boolean {
@@ -53,24 +39,14 @@ export function targetBranch(): string {
   return process.env.VERCEL_GIT_COMMIT_REF || useRuntimeConfig().docs.github.branch || 'main'
 }
 
-/** The webhook refreshes production immediately; this bounds recovery when delivery fails. */
-const PRODUCTION_REF_TTL = 60 * 60
-
-/** Moving previews and negative decisions refresh or recover more frequently. */
+/** How long `/tree/:branch` previews and preview decisions are trusted before GitHub is asked again. */
 const PREVIEW_REF_TTL = 600
 
-// Branch + content directory → content commit SHA pointer, shared across every instance. The
-// production branch is refreshed by its push webhook; TTL remains a bounded fallback.
-const refStorage = createStorage({ driver: refCacheDriver(PRODUCTION_REF_TTL) })
+// Branch + content directory → content commit SHA pointer for `/tree/:branch`, shared across every instance.
+const refStorage = createStorage({ driver: refCacheDriver(PREVIEW_REF_TTL) })
 const normalizeContentDir = (contentDir: string) => contentDir.replace(/^\/+|\/+$/g, '')
 const refKey = (branch: string, contentDir: string) =>
   `branch:${encodeURIComponent(branch)}:path:${encodeURIComponent(normalizeContentDir(contentDir))}`
-
-/** Production has a longer fallback because its webhook owns the normal refresh path. */
-function refTtl(branch: string): number {
-  if (process.env.VERCEL_ENV === 'production' && branch === targetBranch()) return PRODUCTION_REF_TTL
-  return PREVIEW_REF_TTL
-}
 
 /** Sentinel for "this ref doesn't resolve" — see the negative caching in `resolveContentSha`. */
 const UNRESOLVED = '\0unresolved'
@@ -87,21 +63,17 @@ const UNRESOLVED = '\0unresolved'
 export async function resolveContentSha(
   branch: string,
   contentDir: string,
-  opts: { cacheMisses?: boolean; refresh?: boolean } = {}
+  opts: { cacheMisses?: boolean } = {}
 ): Promise<string> {
   if (import.meta.dev) return branch
 
   const key = refKey(branch, contentDir)
-  if (!opts.refresh) {
-    const cached = await refStorage.getItem<string>(key)
-    if (cached === UNRESOLVED) {
-      throw createError({ statusCode: 404, statusMessage: `Ref not found: ${branch}` })
-    }
-    if (cached) return cached
+  const cached = await refStorage.getItem<string>(key)
+  if (cached === UNRESOLVED) {
+    throw createError({ status: 404, statusText: `Ref not found: ${branch}` })
   }
+  if (cached) return cached
 
-  // Shared with the build-time snapshot, which walks the built commit instead of a branch — see
-  // `fetchLastContentCommit()`. One query, so the two cannot drift apart.
   let sha: string | undefined
   try {
     sha = await fetchLastContentCommit({
@@ -116,17 +88,17 @@ export async function resolveContentSha(
     const status = failure.statusCode ?? failure.response?.status
     if (status === 404) {
       if (opts.cacheMisses) await refStorage.setItem(key, UNRESOLVED, { ttl: PREVIEW_REF_TTL })
-      throw createError({ statusCode: 404, statusMessage: `Ref not found: ${branch}` })
+      throw createError({ status: 404, statusText: `Ref not found: ${branch}` })
     }
     throw error
   }
 
   if (!sha) {
     if (opts.cacheMisses) await refStorage.setItem(key, UNRESOLVED, { ttl: PREVIEW_REF_TTL })
-    throw createError({ statusCode: 404, statusMessage: `Content not found at ref: ${branch}` })
+    throw createError({ status: 404, statusText: `Content not found at ref: ${branch}` })
   }
 
-  await refStorage.setItem(key, sha, { ttl: refTtl(branch) })
+  await refStorage.setItem(key, sha, { ttl: PREVIEW_REF_TTL })
   return sha
 }
 
@@ -183,13 +155,13 @@ export async function authorizePreviewSha(sha: string): Promise<string> {
   const key = `preview:sha:${sha}`
   const cached = await refStorage.getItem<string>(key)
   if (cached === UNRESOLVED) {
-    throw createError({ statusCode: 404, statusMessage: `No preview available for commit: ${sha}` })
+    throw createError({ status: 404, statusText: `No preview available for commit: ${sha}` })
   }
   if (cached) return cached
 
   const deny = async (): Promise<never> => {
     await refStorage.setItem(key, UNRESOLVED, { ttl: PREVIEW_REF_TTL })
-    throw createError({ statusCode: 404, statusMessage: `No preview available for commit: ${sha}` })
+    throw createError({ status: 404, statusText: `No preview available for commit: ${sha}` })
   }
 
   // Resolve short SHAs and confirm the commit exists in the repo network at all.
@@ -242,13 +214,13 @@ export async function resolvePullPreviewSha(number: number): Promise<string> {
   const key = `preview:pr:${number}`
   const cached = await refStorage.getItem<string>(key)
   if (cached === UNRESOLVED) {
-    throw createError({ statusCode: 404, statusMessage: `No preview available for PR #${number}` })
+    throw createError({ status: 404, statusText: `No preview available for PR #${number}` })
   }
   if (cached) return cached
 
   const deny = async (): Promise<never> => {
     await refStorage.setItem(key, UNRESOLVED, { ttl: PREVIEW_REF_TTL })
-    throw createError({ statusCode: 404, statusMessage: `No preview available for PR #${number}` })
+    throw createError({ status: 404, statusText: `No preview available for PR #${number}` })
   }
 
   let pull: GitHubPullSummary
