@@ -26,6 +26,14 @@ describe('pages', () => {
     expect(html).toMatch(/\/edit\/[^"]+\/playground\/content\/1\.getting-started\/1\.introduction\.md"/)
   })
 
+  // The payload URL carries no build ID, so the tag must: a code-only deploy can change what a payload holds.
+  it('tags a payload with the build and the content commit it serves', async () => {
+    const { id } = await fetchPath('/_nuxt/builds/latest.json').then((res) => res.json() as Promise<{ id: string }>)
+    const { sha } = await fetchPath('/api/content/head').then((res) => res.json() as Promise<{ sha: string }>)
+    const response = await fetchPath(`${INTRO_PAGE.path}/_payload.json`)
+    expect(response.headers.get('etag')).toBe(`W/"${id}-${sha}"`)
+  })
+
   it('lists absolute URLs on the site origin', () => {
     const offsite = locs.filter((loc) => !loc.startsWith(`${SITE_URL}/`))
     expect(offsite).toEqual([])

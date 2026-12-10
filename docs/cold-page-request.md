@@ -66,9 +66,9 @@ pushes don't redeploy, so a namespace lasts until the next code change.
 **Client-side navigation** fetches `_payload.json` alongside the page, and Vercel's ISR default
 (`max-age=0, must-revalidate`) means the browser revalidates it on every navigation rather than
 trusting a stale copy for minutes — the webhook purge above takes effect immediately there too.
-For prod pages, `server/middleware/payload-etag.ts` sets a weak `etag` from the commit `content.manifest()` reports,
-so revalidation is a cheap conditional request answered `304` from the edge's ISR entry, not a
-full re-download. Preview payloads (`/tree/**`, `/blob/**`, `/pr/**`) skip this — they render from
+For prod pages, `server/middleware/payload-etag.ts` sets a weak `etag` from the build ID and the commit
+`content.manifest()` reports (`W/"<buildId>-<sha>"`), so a deploy changes the tag even when the content doesn't.
+Revalidation is then a cheap conditional request answered `304` from the edge's ISR entry, not a full re-download. Preview payloads (`/tree/**`, `/blob/**`, `/pr/**`) skip this — they render from
 their own pinned instance rather than the prod head, and they're low-traffic and `noindex`, so a
 full re-download on every nav there is an acceptable trade against resolving a second SHA per
 request.

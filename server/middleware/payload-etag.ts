@@ -1,5 +1,5 @@
 import { content } from '../content'
-import { defineEventHandler, getRequestURL } from 'nuxt/server'
+import { defineEventHandler, getRequestURL, useRuntimeConfig } from 'nuxt/server'
 
 /**
  * A weak ETag on `_payload.json`, so client-side navigation on prod pages (cached via `isr`) can
@@ -8,6 +8,7 @@ import { defineEventHandler, getRequestURL } from 'nuxt/server'
  * Prod only. Previews (`/tree/**`, `/blob/**`, `/pr/**`) render from their own pinned instance.
  *
  * Vercel's edge answers `304` from a stored ISR entry once its response carries an `etag`.
+ * The build ID is in the tag because the payload URL has none, and a code-only deploy can change the payload.
  */
 export default defineEventHandler(async (event) => {
   if (import.meta.dev) return
@@ -23,5 +24,5 @@ export default defineEventHandler(async (event) => {
     return
   }
 
-  if (sha) event.res.headers.set('etag', `W/"${sha}"`)
+  if (sha) event.res.headers.set('etag', `W/"${useRuntimeConfig().app.buildId}-${sha}"`)
 })
