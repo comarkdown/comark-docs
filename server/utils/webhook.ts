@@ -1,10 +1,21 @@
-/**
- * The payload URL a client-side navigation fetches for `path`.
- * Nuxt adds no `_b` build query on a route with a cache rule, and the ISR rules cover every page.
- */
-export function payloadUrlForPage(path: string): string {
-  return path === '/' ? '/_payload.json' : `${path.replace(/\/$/, '')}/_payload.json`
-}
-
 /** A `.navigation.yml` is a document with a path, but not a page of the site. */
 export const isPagePath = (path: string): boolean => !path.split('/').at(-1)!.startsWith('.')
+
+/**
+ * Vercel cache tags for a production response at `pathname`, which the push webhook invalidates.
+ * - `content` on every response, for navigation changes.
+ * - `content:<path>` per page, shared with its `_payload.json`.
+ * Previews follow their own ref, so they get none.
+ */
+export function contentCacheTags(pathname: string): string[] {
+  if (/^\/(?:tree|blob|pr)\//.test(pathname)) return []
+  return ['content', contentTag(pathname)]
+}
+
+export function contentTag(pathname: string): string {
+  // Percent-encoded like a request URL, which leaves an already-encoded path alone.
+  return `content:${new URL(pathname, 'http://localhost').pathname.replace(/\/?_payload\.json$/, '') || '/'}`
+}
+
+/** Rebuilt from the whole tree, so any content change invalidates them. */
+export const CONTENT_INDEXES = ['/llms.txt', '/llms-full.txt', '/rss.xml', '/sitemap.xml', '/sitemap.md']

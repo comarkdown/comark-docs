@@ -55,8 +55,9 @@ asks for it (`resolveContentSha(ref, contentDir, { cacheMisses: true })`). The p
 does, so a nonexistent branch can't be replayed into one GitHub API call per request.
 
 **On a content push**, `server/api/revalidate.post.ts` calls `content.refresh()`. It asks GitHub for
-the last content commit, stores it, and returns the pages that changed. The webhook then purges those pages, and
-every page when the navigation changed. If the webhook fails, production follows within one hour.
+the last content commit, stores it, and returns the pages that changed. The webhook then invalidates those pages'
+cache tags (`server/plugins/cache-tags.ts`), and every page's when the navigation changed. The next request for an
+invalidated page is served stale while it re-renders in the background. If the webhook fails, production follows within one hour.
 
 Parsed manifests and bodies live under a namespace named after Nuxt's build ID. Vercel Runtime Cache
 persists across deployments within an environment, so each build gets its own: a new build may parse
@@ -65,7 +66,7 @@ pushes don't redeploy, so a namespace lasts until the next code change.
 
 **Client-side navigation** fetches `_payload.json` alongside the page, and Vercel's ISR default
 (`max-age=0, must-revalidate`) means the browser revalidates it on every navigation rather than
-trusting a stale copy for minutes — the webhook purge above takes effect immediately there too.
+trusting a stale copy for minutes — the webhook invalidation above shows up there once the page re-renders.
 For prod pages, `server/middleware/payload-etag.ts` sets a weak `etag` from the build ID and the commit
 `content.manifest()` reports (`W/"<buildId>-<sha>"`), so a deploy changes the tag even when the content doesn't.
 Revalidation is then a cheap conditional request answered `304` from the edge's ISR entry, not a full re-download. Preview payloads (`/tree/**`, `/blob/**`, `/pr/**`) skip this — they render from

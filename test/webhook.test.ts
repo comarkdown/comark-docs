@@ -1,10 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { payloadUrlForPage } from '../server/utils/webhook'
+import { contentCacheTags, contentTag } from '../server/utils/webhook'
 
-describe('payloadUrlForPage', () => {
-  it('matches the URL Nuxt requests for a cached route (`nuxt/dist/app/composables/payload.js`)', () => {
-    expect(payloadUrlForPage('/')).toBe('/_payload.json')
-    expect(payloadUrlForPage('/guide/intro')).toBe('/guide/intro/_payload.json')
-    expect(payloadUrlForPage('/guide/')).toBe('/guide/_payload.json')
+describe('contentCacheTags', () => {
+  it('gives a page and its payload the same tag', () => {
+    expect(contentCacheTags('/guide/intro')).toEqual(['content', 'content:/guide/intro'])
+    expect(contentCacheTags('/guide/intro/_payload.json')).toEqual(['content', 'content:/guide/intro'])
+    expect(contentCacheTags('/')).toEqual(['content', 'content:/'])
+    expect(contentCacheTags('/_payload.json')).toEqual(['content', 'content:/'])
+  })
+
+  // Manifest paths keep the letters, request URLs are percent-encoded.
+  it('tags a non-ASCII page the same from its path and its request URL', () => {
+    expect(contentTag('/guide/café')).toBe('content:/guide/caf%C3%A9')
+    expect(contentTag('/guide/caf%C3%A9/_payload.json')).toBe('content:/guide/caf%C3%A9')
+  })
+
+  it('leaves previews untagged, since production pushes never invalidate them', () => {
+    expect(contentCacheTags('/tree/main/guide')).toEqual([])
+    expect(contentCacheTags('/blob/abc1234/guide/_payload.json')).toEqual([])
+    expect(contentCacheTags('/pr/1/guide')).toEqual([])
+    expect(contentCacheTags('/treehouse')).toEqual(['content', 'content:/treehouse'])
   })
 })

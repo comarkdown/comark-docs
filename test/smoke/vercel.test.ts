@@ -23,7 +23,7 @@ describe('ISR', () => {
 describe.runIf(process.env.SMOKE_ENVIRONMENT === 'Production')('revalidation webhook', () => {
   it('refuses an unsigned call', async () => {
     const response = await request('/api/revalidate', { method: 'POST' })
-    // A 501 means `WEBHOOK_SECRET` or `VERCEL_BYPASS_TOKEN` is missing from the deployment.
+    // A 501 means `WEBHOOK_SECRET` is missing from the deployment.
     expect(response.status).toBe(401)
   })
 })

@@ -46,7 +46,7 @@ jobs:
       # can test the layer before a release. Requires the pkg.pr.new GitHub App.
       - run: pnpx pkg-pr-new publish --compact --no-template --pnpm
 
-  # The Vercel output as a deploy would get it: ISR functions and their TTLs, the bypass token, the server function.
+  # The Vercel output as a deploy would get it: ISR functions and their TTLs, the server function.
   vercel:
     runs-on: ubuntu-latest
 
@@ -58,7 +58,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           NUXT_DOCS_GITHUB_BRANCH: ${{ github.sha }}
           NITRO_PRESET: vercel
-          VERCEL_BYPASS_TOKEN: ci-placeholder-bypass-token-0000000000
       - run: pnpm test:vercel
 
   # The layer as a site installs it: packed, outside the workspace, built in a fresh app.

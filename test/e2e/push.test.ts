@@ -42,7 +42,7 @@ function commit(message: string, change: (files: Record<string, string>) => void
   return sha
 }
 
-/** The requests the webhook sends to "its own deployment", which points at this recorder. */
+/** The warm-up requests the webhook sends to "its own deployment", which points at this recorder. */
 const recorded: string[] = []
 let recorder: Server
 let server: ChildProcess
@@ -80,34 +80,30 @@ async function push(modified: string[], removed: string[] = []) {
     },
   })
   expect(response.status, await response.clone().text()).toBe(200)
-  // The purge runs after the response: wait until no request arrived for a second.
+  const { tags = [] } = (await response.json()) as { tags?: string[] }
+  // The warm runs after the response: wait until no request arrived for a second.
   let seen = -1
   while (seen !== recorded.length) {
     seen = recorded.length
     await new Promise((resolve) => setTimeout(resolve, 1000))
   }
-  return [...recorded].sort()
+  return [...tags.map((tag) => `invalidate ${tag}`), ...recorded].sort()
 }
 
 const head = async () => ((await (await fetch(`${baseURL}/api/content/head`)).json()) as { sha: string }).sha
 const page = async (path: string) => (await fetch(`${baseURL}${path}`, { headers: { accept: 'text/html' } })).text()
 
-const GLOBALS = ['/llms-full.txt', '/llms.txt', '/rss.xml', '/sitemap.md', '/sitemap.xml'].map((path) => `purge ${path}`)
+const GLOBALS = ['/llms-full.txt', '/llms.txt', '/rss.xml', '/sitemap.md', '/sitemap.xml'].map((path) => `invalidate content:${path}`)
 const warm = (sha: string) => [`warm /api/content/blob/${sha}/manifest.json`, `warm /api/content/blob/${sha}/snapshot/default.json`]
-const pagePurges = (path: string) => [
-  `purge ${path}`,
-  // Nuxt 4.7 adds no `_b` build query to the payload URL of a cached route: the ISR rules cache every page.
-  `purge ${path === '/' ? '' : path}/_payload.json`,
-  `purge /raw${path === '/' ? '/index' : path}.md`,
-]
+// A page's `_payload.json` carries the page's tag, so only the raw twin needs its own.
+const pageInvalidations = (path: string) => [`invalidate content:${path}`, `invalidate content:/raw${path === '/' ? '/index' : path}.md`]
 
 describe('a push to the production branch', () => {
   const first = commit('initial', (files) => Object.assign(files, readTree(join(root, 'playground/content')), { 'README.md': '# Docs' }))
 
   beforeAll(async () => {
     recorder = createServer((req, res) => {
-      const kind = req.headers['x-prerender-revalidate'] === 'push-test-bypass' ? 'purge' : 'warm'
-      recorded.push(`${kind} ${req.url}`)
+      recorded.push(`warm ${req.url}`)
       res.setHeader('content-type', 'application/json')
       res.end('{}')
     })
@@ -124,7 +120,6 @@ describe('a push to the production branch', () => {
         GITHUB_TOKEN: 'mock-token',
         NUXT_DOCS_GITHUB_BRANCH: 'main',
         NUXT_DOCS_WEBHOOK_SECRET: SECRET,
-        NUXT_DOCS_BYPASS_TOKEN: 'push-test-bypass',
         VERCEL_ENV: 'production',
         HOST: '127.0.0.1',
         PORT: String(port),
@@ -143,7 +138,7 @@ describe('a push to the production branch', () => {
     recorder?.close()
   })
 
-  it('refuses a push signed with another secret, and purges nothing', async () => {
+  it('refuses a push signed with another secret, and invalidates nothing', async () => {
     recorded.length = 0
     const body = JSON.stringify({ ref: 'refs/heads/main', repository: { full_name: REPO }, commits: [] })
     const response = await fetch(`${baseURL}/api/revalidate`, {
@@ -165,54 +160,36 @@ describe('a push to the production branch', () => {
     expect(await page('/getting-started/configuration')).not.toContain('Pushed without a build.')
   })
 
-  it('moves to a commit changing one page, and purges that page and the global indexes', async () => {
+  it('moves to a commit changing one page, and invalidates that page and the global indexes', async () => {
     const second = commit('edit configuration', (files) => {
       files[CONFIGURATION] += '\nPushed without a build.\n'
     })
 
-    expect(await push([CONFIGURATION])).toEqual([...pagePurges('/getting-started/configuration'), ...GLOBALS, ...warm(second)].sort())
+    expect(await push([CONFIGURATION])).toEqual([...pageInvalidations('/getting-started/configuration'), ...GLOBALS, ...warm(second)].sort())
     expect(await head()).toBe(second)
     expect(await page('/getting-started/configuration')).toContain('Pushed without a build.')
     // Production search loads the new commit's index, which needs no pull request access on the token.
     expect((await fetch(`${baseURL}/api/content/blob/${second}/manifest.json`)).status).toBe(200)
   })
 
-  it('purges every page when a title changes', async () => {
+  it('invalidates every page when a title changes', async () => {
     const third = commit('rename installation', (files) => {
       files[INSTALLATION] = files[INSTALLATION]!.replace(/^title: .*$/m, 'title: Setting up')
     })
 
-    expect(await push([INSTALLATION])).toEqual([
-      ...[
-        '/',
-        '/concepts/architecture',
-        '/concepts/versioned-previews',
-        '/deployment/pr-preview-comments',
-        '/deployment/vercel',
-        '/getting-started/configuration',
-        '/getting-started/installation',
-        '/getting-started/introduction',
-        '/page',
-        '/pages/test',
-        '/writing/components',
-        '/writing/landing-page',
-        '/writing/markdown',
-        '/writing/navigation',
-        '/writing/pages',
-      ].flatMap(pagePurges),
-      ...GLOBALS,
-      ...warm(third),
-    ].sort())
+    // Every page, payload, raw twin and index carries `content`.
+    expect(await push([INSTALLATION])).toEqual(['invalidate content', ...warm(third)].sort())
     expect(await head()).toBe(third)
     expect(await page('/getting-started/configuration')).toContain('Setting up')
   })
 
-  it('stops serving a deleted page, and purges it', async () => {
-    commit('delete a page', (files) => {
+  it('stops serving a deleted page, and invalidates it', async () => {
+    const fourth = commit('delete a page', (files) => {
       delete files['playground/content/pages/test.md']
     })
 
-    expect(await push([], ['playground/content/pages/test.md'])).toEqual(expect.arrayContaining(pagePurges('/pages/test')))
+    // Removing a page changes the navigation, and the shared tag covers the removed page too.
+    expect(await push([], ['playground/content/pages/test.md'])).toEqual(['invalidate content', ...warm(fourth)].sort())
     const response = await fetch(`${baseURL}/pages/test`, { headers: { accept: 'text/html' } })
     expect(response.status).toBe(404)
   })

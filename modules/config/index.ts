@@ -124,11 +124,10 @@ export default defineNuxtModule<ComarkDocsOptions>({
     })
 
     // Every field is overridable through `NUXT_DOCS_*`; secrets also fall back to their historical env
-    // names (GITHUB_TOKEN, WEBHOOK_SECRET, VERCEL_BYPASS_TOKEN) at runtime.
+    // names (GITHUB_TOKEN, WEBHOOK_SECRET) at runtime.
     nuxt.options.runtimeConfig.docs = defu(nuxt.options.runtimeConfig.docs, {
       githubToken: '',
       webhookSecret: '',
-      bypassToken: '',
       // Feeds the OpenAPI document.
       version: meta.version || '0.0.0',
       github: {
@@ -266,7 +265,7 @@ export default defineNuxtModule<ComarkDocsOptions>({
         '/pr/**': { isr, robots: 'noindex, nofollow' },
         // Raw markdown mirrors of every page, for agents.
         '/raw/**': { isr, robots: 'noindex' },
-        // Global content indexes, purged by the push webhook on content changes.
+        // Global content indexes, invalidated by the push webhook on content changes.
         '/llms.txt': { isr },
         '/llms-full.txt': { isr },
         '/sitemap.md': { isr },
