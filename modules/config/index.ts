@@ -265,10 +265,11 @@ export default defineNuxtModule<ComarkDocsOptions>({
         '/pr/**': { isr, robots: 'noindex, nofollow' },
         // Raw markdown mirrors of every page, for agents.
         '/raw/**': { isr, robots: 'noindex' },
-        // Global content indexes, invalidated by the push webhook on content changes.
+        // Global content indexes, invalidated by the push webhook when the content they read changes.
         '/llms.txt': { isr },
         '/llms-full.txt': { isr },
         '/sitemap.md': { isr },
+        '/sitemap.xml': { isr },
         '/rss.xml': { isr },
         // Prerendering would bake the build-time site URL and `docs.version` into it.
         '/openapi.json': { isr },

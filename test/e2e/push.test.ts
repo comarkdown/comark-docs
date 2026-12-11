@@ -9,9 +9,11 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 // The built playground on a GitHub answered by `test/fixtures/github-mock.mjs`: a push is a new commit in its state file.
+// `test/fixtures/vercel-cache-tags.mjs` echoes each response's cache tags, to check which responses a push invalidates.
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const entry = join(root, 'playground/.output/server/index.mjs')
 const mock = join(root, 'test/fixtures/github-mock.mjs')
+const vercel = join(root, 'test/fixtures/vercel-cache-tags.mjs')
 const REPO = 'comarkdown/comark-docs'
 const SECRET = 'push-test-secret'
 const CONFIGURATION = 'playground/content/1.getting-started/3.configuration.md'
@@ -93,10 +95,27 @@ async function push(modified: string[], removed: string[] = []) {
 const head = async () => ((await (await fetch(`${baseURL}/api/content/head`)).json()) as { sha: string }).sha
 const page = async (path: string) => (await fetch(`${baseURL}${path}`, { headers: { accept: 'text/html' } })).text()
 
-const GLOBALS = ['/llms-full.txt', '/llms.txt', '/rss.xml', '/sitemap.md', '/sitemap.xml'].map((path) => `invalidate content:${path}`)
+const INDEXES = ['/llms-full.txt', '/llms.txt', '/rss.xml', '/sitemap.md', '/sitemap.xml']
 const warm = (sha: string) => [`warm /api/content/blob/${sha}/manifest.json`, `warm /api/content/blob/${sha}/snapshot/default.json`]
-// A page's `_payload.json` carries the page's tag, so only the raw twin needs its own.
-const pageInvalidations = (path: string) => [`invalidate content:${path}`, `invalidate content:/raw${path === '/' ? '/index' : path}.md`]
+// `/<page>.md` is served from a local fetch of `/raw/<page>.md`.
+const pageUrls = (path: string) => [path, `${path}/_payload.json`, `/raw${path}.md`, `${path}.md`]
+const URLS = [...pageUrls('/getting-started/configuration'), ...pageUrls('/getting-started/installation'), ...INDEXES]
+
+/** Each URL's cache tags, before a push, as Vercel stored them with the cached response. */
+async function cacheTags(): Promise<Record<string, string[]>> {
+  const entries = await Promise.all(
+    URLS.map(async (url) => {
+      const response = await fetch(`${baseURL}${url}`, { headers: { accept: 'text/html' } })
+      expect(response.status, url).toBe(200)
+      return [url, response.headers.get('x-cache-tags')?.split(',') ?? []] as const
+    })
+  )
+  return Object.fromEntries(entries)
+}
+
+/** The URLs a push's invalidations reach. */
+const stale = (tagsByUrl: Record<string, string[]>, pushed: string[]) =>
+  URLS.filter((url) => tagsByUrl[url]!.some((tag) => pushed.includes(`invalidate ${tag}`)))
 
 describe('a push to the production branch', () => {
   const first = commit('initial', (files) => Object.assign(files, readTree(join(root, 'playground/content')), { 'README.md': '# Docs' }))
@@ -112,7 +131,7 @@ describe('a push to the production branch', () => {
     const port = await freePort()
     baseURL = `http://127.0.0.1:${port}`
     const { VERCEL_GIT_COMMIT_REF: _ref, ...env } = process.env
-    server = spawn(process.execPath, ['--import', mock, entry], {
+    server = spawn(process.execPath, ['--import', mock, '--import', vercel, entry], {
       env: {
         ...env,
         NUXT_APP_SECRET: randomBytes(32).toString('base64'),
@@ -160,12 +179,23 @@ describe('a push to the production branch', () => {
     expect(await page('/getting-started/configuration')).not.toContain('Pushed without a build.')
   })
 
-  it('moves to a commit changing one page, and invalidates that page and the global indexes', async () => {
+  it('moves to a commit changing one page, and invalidates the responses that read it', async () => {
+    const tags = await cacheTags()
     const second = commit('edit configuration', (files) => {
       files[CONFIGURATION] += '\nPushed without a build.\n'
     })
 
-    expect(await push([CONFIGURATION])).toEqual([...pageInvalidations('/getting-started/configuration'), ...GLOBALS, ...warm(second)].sort())
+    const pushed = await push([CONFIGURATION])
+    expect(pushed).toEqual(
+      [
+        'invalidate content:path:/getting-started/configuration',
+        'invalidate content:query',
+        'invalidate content:search',
+        ...warm(second),
+      ].sort()
+    )
+    // The other indexes only read the navigation, which a body edit leaves alone; `/rss.xml` dates follow at its ISR expiry.
+    expect(stale(tags, pushed)).toEqual([...pageUrls('/getting-started/configuration'), '/llms-full.txt'])
     expect(await head()).toBe(second)
     expect(await page('/getting-started/configuration')).toContain('Pushed without a build.')
     // Production search loads the new commit's index, which needs no pull request access on the token.
@@ -173,12 +203,16 @@ describe('a push to the production branch', () => {
   })
 
   it('invalidates every page when a title changes', async () => {
+    const tags = await cacheTags()
     const third = commit('rename installation', (files) => {
       files[INSTALLATION] = files[INSTALLATION]!.replace(/^title: .*$/m, 'title: Setting up')
     })
 
-    // Every page, payload, raw twin and index carries `content`.
-    expect(await push([INSTALLATION])).toEqual(['invalidate content', ...warm(third)].sort())
+    const pushed = await push([INSTALLATION])
+    expect(pushed).toContain('invalidate content:navigation')
+    // Every response that renders the navigation. Another page's markdown doesn't, so it stays cached.
+    const markdown = ['/raw/getting-started/configuration.md', '/getting-started/configuration.md']
+    expect(stale(tags, pushed)).toEqual(URLS.filter((url) => !markdown.includes(url)))
     expect(await head()).toBe(third)
     expect(await page('/getting-started/configuration')).toContain('Setting up')
   })
@@ -188,10 +222,21 @@ describe('a push to the production branch', () => {
       delete files['playground/content/pages/test.md']
     })
 
-    // Removing a page changes the navigation, and the shared tag covers the removed page too.
-    expect(await push([], ['playground/content/pages/test.md'])).toEqual(['invalidate content', ...warm(fourth)].sort())
+    // Removing a page changes the navigation, which every page reads.
+    expect(await push([], ['playground/content/pages/test.md'])).toEqual(
+      [
+        'invalidate content:list',
+        'invalidate content:navigation',
+        'invalidate content:path:/pages/test',
+        'invalidate content:query',
+        'invalidate content:search',
+        ...warm(fourth),
+      ].sort()
+    )
     const response = await fetch(`${baseURL}/pages/test`, { headers: { accept: 'text/html' } })
     expect(response.status).toBe(404)
+    // Vercel caches the 404, so a push bringing the page back must reach it.
+    expect(response.headers.get('x-cache-tags')?.split(',')).toContain('content:path:/pages/test')
   })
 
   it('leaves the served commit alone for a push that changes no content', async () => {

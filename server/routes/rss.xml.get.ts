@@ -4,7 +4,7 @@ import { joinURL } from 'ufo'
 import { content } from '../content'
 import { defineEventHandler } from 'nuxt/server'
 
-// RSS 2.0 feed of every docs page, last-modified dates from git. ISR-cached; purged by the push webhook.
+// RSS 2.0 feed of every docs page, last-modified dates from git. ISR-cached; a push only invalidates it when the navigation changes.
 
 interface FeedPage {
   path: string

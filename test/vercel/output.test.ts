@@ -103,6 +103,7 @@ describe('ISR', () => {
     ['/llms.txt', TTL],
     ['/llms-full.txt', TTL],
     ['/sitemap.md', TTL],
+    ['/sitemap.xml', TTL],
     ['/rss.xml', TTL],
     ['/openapi.json', TTL],
     ['/.well-known/skills/index.json', false],
