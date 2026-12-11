@@ -2,7 +2,8 @@ import type { SearchOptions, SearchResult } from 'comark-content'
 
 /**
  * Full-text search over the active route's content, in Nuxt Content's worker (sqlite-wasm FTS5).
- * Production follows the commit the server serves (`/__nuxt_content/head`), a preview loads the snapshot of the commit it reads.
+ * Production follows the commit the server serves (`/__nuxt_content/head`).
+ * `/blob` and `/tree` load the snapshot of the commit they read, a pull request its preview endpoint, which follows its pushes.
  */
 export function useSearch() {
   const content = useDocsContent()
@@ -11,7 +12,7 @@ export function useSearch() {
   const { data: sha } = useAsyncData(
     () => `content-head:${content.value.apiBase}`,
     async () =>
-      content.value.mode === 'prod'
+      content.value.mode === 'prod' || content.value.mode === 'pull'
         ? null
         : $fetch<{ sha: string }>(`${content.value.apiBase}/head`)
             .then(({ sha }) => sha)
@@ -22,16 +23,15 @@ export function useSearch() {
     { server: false, watch: [() => content.value.apiBase] }
   )
 
-  // The URL never changes for a commit, so the CDN keeps it. A new commit starts a new worker.
+  // A commit's URL never changes, so the CDN keeps it. A new commit starts a new worker.
   const worker = useNuxtContentWorker({
     basePath: () => {
-      if (content.value.mode === 'prod' || !sha.value) return undefined
-      // A pull request serves only its head commit's artifacts, under its own prefix.
-      return content.value.mode === 'pull' ? `${content.value.apiBase}/blob/${sha.value}` : `/api/content/blob/${sha.value}`
+      if (content.value.mode === 'pull') return content.value.apiBase
+      return content.value.mode !== 'prod' && sha.value ? `/api/content/blob/${sha.value}` : undefined
     },
   })
 
-  const searchable = computed(() => content.value.mode === 'prod' || Boolean(sha.value))
+  const searchable = computed(() => content.value.mode === 'prod' || content.value.mode === 'pull' || Boolean(sha.value))
 
   function warmup() {
     if (searchable.value) worker.warmup().catch((error) => console.error('[search] could not load the search database', error))

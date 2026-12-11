@@ -111,8 +111,6 @@ describe('ISR', () => {
     ['/.well-known/skills/index.json', false],
     [`/api/content/blob/${SHA}/manifest.json`, false],
     [`/api/content/blob/${SHA}/snapshot/default.json`, false],
-    [`/api/content/pull/comark-docs/1/blob/${SHA}/manifest.json`, false],
-    [`/api/content/pull/comark-docs/1/blob/${SHA}/snapshot/default.json`, false],
     // Search follows the production commit through these, the webhook purges the head.
     [`/__nuxt_content/at/${SHA}/manifest/default.json`, false],
     [`/__nuxt_content/at/${SHA}/snapshot/default.json`, false],
@@ -127,7 +125,6 @@ describe('ISR', () => {
   it.each([
     '/api/revalidate',
     '/api/assistant',
-    '/api/content/pull/comark-docs/1/head',
     '/api/content/pull/comark-docs/1/snapshot/default.json',
     '/__nuxt_content/navigation',
     '/mcp',

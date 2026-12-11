@@ -252,20 +252,19 @@ describe('a pull request preview', () => {
   it.each([
     [7, sameRepo],
     [9, labelled],
-  ])('searches the head of #%i, at a URL pinned to it', async (number, sha) => {
-    const head = await fetch(`${baseURL}/api/content/pull/comark-docs/${number}/head`)
-    expect(await head.json()).toEqual({ sha })
-    expect(await searchSnapshot(`/api/content/pull/comark-docs/${number}/blob/${sha}/snapshot/default.json`)).toContain(PROPOSED)
+  ])('searches the head of #%i through its preview endpoint', async (number, sha) => {
+    const snapshot = await searchSnapshot(`/api/content/pull/comark-docs/${number}/snapshot/default.json`)
+    expect(snapshot).toContain(sha)
+    expect(snapshot).toContain(PROPOSED)
   })
 
-  // Same-repo pull requests and fork pull requests labelled `preview:enabled` only, and only the head commit.
+  // Same-repo pull requests and fork pull requests labelled `preview:enabled` only.
   it.each([
     '/pull/comark-docs/8/getting-started/configuration',
     '/pull/comark-docs/404/getting-started/configuration',
     '/pull/nuxt/7/getting-started/configuration',
-    '/api/content/pull/comark-docs/8/head',
+    '/api/content/pull/comark-docs/8/snapshot/default.json',
     '/api/content/pull/nuxt/7/manifest.json',
-    `/api/content/pull/comark-docs/7/blob/${first}/snapshot/default.json`,
   ])('%s returns a 404', async (path) => {
     expect((await fetch(`${baseURL}${path}`, { headers: { accept: 'text/html' } })).status).toBe(404)
   })

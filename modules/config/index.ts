@@ -284,7 +284,6 @@ export default defineNuxtModule<ComarkDocsOptions>({
         // Preview search artifacts, immutable since SHA-pinned.
         '/api/content/blob/*/manifest.json': { isr: true },
         '/api/content/blob/*/snapshot/*': { isr: true },
-        '/api/content/pull/*/*/blob/**': { isr: true },
         '/api/code-explorer/**': { isr },
       }
 
