@@ -12,19 +12,6 @@ const { data: navigation } = await useAsyncData('navigation', () => content.valu
   watch: [() => content.value.routeBase],
 })
 
-// Client-only: an SSR value gets baked into the page's ISR entry and would pin search to a stale commit.
-const { data: sha } = useAsyncData(
-  () => `content-head:${content.value.apiBase}`,
-  () =>
-    $fetch<{ sha: string | null }>(`${content.value.apiBase}/head`)
-      .then(({ sha }) => sha)
-      .catch((error) => {
-        console.error('[search] could not resolve the content head', error)
-        return null
-      }),
-  { server: false, watch: [() => content.value.apiBase] }
-)
-
 const nuxtApp = useNuxtApp()
 const navTree = computed<NavigationItem[]>(() => prefixNavigation(navigation.value ?? [], content.value.routeBase))
 const resolveNavigationLayout = () => {
@@ -73,7 +60,6 @@ useSeoMeta({
 
 provide('navigation', navTree)
 provide('layout', navigationLayout)
-provide('sha', sha)
 
 const historyOpen = useVersionHistory()
 

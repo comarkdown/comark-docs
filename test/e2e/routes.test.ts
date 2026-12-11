@@ -29,7 +29,7 @@ describe('pages', () => {
   // The payload URL carries no build ID, so the tag must: a code-only deploy can change what a payload holds.
   it('tags a payload with the build and the content commit it serves', async () => {
     const { id } = await fetchPath('/_nuxt/builds/latest.json').then((res) => res.json() as Promise<{ id: string }>)
-    const { sha } = await fetchPath('/api/content/head').then((res) => res.json() as Promise<{ sha: string }>)
+    const { ref: sha } = await fetchPath('/__nuxt_content/head/default.json').then((res) => res.json() as Promise<{ ref: string }>)
     const response = await fetchPath(`${INTRO_PAGE.path}/_payload.json`)
     expect(response.headers.get('etag')).toBe(`W/"${id}-${sha}"`)
   })

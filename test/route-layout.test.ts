@@ -11,7 +11,7 @@ const routes = [
 ]
 const registeredRoutes = routerOptions.routes!(routes) ?? routes
 function resolve(path: string) {
-  const preview = path.match(/^\/(pr|blob|tree)\/[^/]+(\/.*)?$/)
+  const preview = path.match(/^\/(pull|blob|tree)\/(?:comark-docs\/)?[^/]+(\/.*)?$/)
   const name = preview
     ? `${preview[2] ? 'docs' : 'landing'}-${preview[1]}`
     : path === '/' ? 'index' : path === '/custom' ? 'custom' : 'slug'
@@ -20,7 +20,7 @@ function resolve(path: string) {
   return { path, meta: matched.meta ?? {}, matched: [matched] } as RouteLocationNormalized
 }
 
-describe.each(['', '/pr/123', '/blob/abc1234', '/tree/feature%2Fdocs'])('route layout under %s', (base) => {
+describe.each(['', '/pull/comark-docs/123', '/blob/abc1234', '/tree/feature%2Fdocs'])('route layout under %s', (base) => {
   const navigation = [
     { title: 'Guide', path: '/guide' },
     {

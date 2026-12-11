@@ -34,3 +34,8 @@ export async function fetchLastContentCommit(opts: LastContentCommitOptions): Pr
   const commits = (await response.json()) as Array<{ sha?: string }>
   return commits[0]?.sha
 }
+
+/** Seconds between the production commit's checks on GitHub (`lastCommit()`'s `checkEvery`), the bound when a webhook delivery fails. */
+export function contentCheckEvery(vercelEnv: string | undefined): number {
+  return (vercelEnv === 'production' ? 60 : 10) * 60
+}

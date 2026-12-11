@@ -36,7 +36,7 @@ describe('preview ref boundary', () => {
   })
 
   // GitHub resolves `pull/<n>/head` and `refs/...` wherever a branch is accepted, which would let a
-  // fork PR's commits through `/tree/` without the label check `/pr/:number` enforces.
+  // fork PR's commits through `/tree/` without the label check `/pull/:repo/:number` enforces.
   it('turns away the hidden pull/refs ref namespaces', () => {
     for (const ref of ['pull/123/head', 'pull/123/merge', 'refs/pull/123/head', 'refs/heads/main']) {
       expect(treeRoute(encodeURIComponent(ref))).toBeNull()
@@ -57,7 +57,7 @@ describe('preview ref boundary', () => {
   })
 })
 
-/** `/api/content/pr/:number` is public too: only plausible PR numbers may reach the GitHub API. */
+/** `/api/content/pull/:repo/:number` is public too: only plausible PR numbers may reach the GitHub API. */
 describe('pr number boundary', () => {
   it('accepts plausible PR numbers', () => {
     expect(parsePullNumber('1')).toBe(1)

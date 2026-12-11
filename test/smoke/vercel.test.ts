@@ -4,18 +4,30 @@ import { INTRO_PAGE, request } from '../e2e/utils'
 
 const FROM_CACHE = /^(?:HIT|STALE|PRERENDER)$/
 
+/** The `x-vercel-cache` of `path` once Vercel had a chance to store it. */
+async function cacheStatus(path: string): Promise<string | null> {
+  let cache: string | null = null
+  // Vercel stores a fresh response about a second after serving it, so an immediate repeat still misses.
+  for (let attempt = 0; attempt < 10 && !FROM_CACHE.test(cache ?? ''); attempt++) {
+    if (attempt) await sleep(1000)
+    const response = await request(path)
+    expect(response.status).toBe(200)
+    await response.text()
+    cache = response.headers.get('x-vercel-cache')
+  }
+  return cache
+}
+
 describe('ISR', () => {
   it('serves a repeat request from the cache', async () => {
-    let cache: string | null = null
-    // Vercel stores a fresh response about a second after serving it, so an immediate repeat still misses.
-    for (let attempt = 0; attempt < 10 && !FROM_CACHE.test(cache ?? ''); attempt++) {
-      if (attempt) await sleep(1000)
-      const response = await request(INTRO_PAGE.path)
-      expect(response.status).toBe(200)
-      await response.text()
-      cache = response.headers.get('x-vercel-cache')
-    }
-    expect(cache).toMatch(FROM_CACHE)
+    expect(await cacheStatus(INTRO_PAGE.path)).toMatch(FROM_CACHE)
+  })
+
+  // Search follows the head to the commit's artifacts, both from the cache.
+  it('serves the production search from the cache', async () => {
+    expect(await cacheStatus('/__nuxt_content/head/default.json')).toMatch(FROM_CACHE)
+    const { ref } = (await (await request('/__nuxt_content/head/default.json')).json()) as { ref: string }
+    expect(await cacheStatus(`/__nuxt_content/at/${ref}/snapshot/default.json`)).toMatch(FROM_CACHE)
   })
 })
 

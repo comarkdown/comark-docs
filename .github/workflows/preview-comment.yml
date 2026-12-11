@@ -56,7 +56,7 @@ jobs:
                 `A maintainer can add the \`${PREVIEW_LABEL}\` label to enable them.`,
               ].join('\n')
             } else {
-              const previewRoot = `${SITE_URL}/pr/${pr.number}`
+              const previewRoot = `${SITE_URL}/pull/${repo}/${pr.number}`
               const files = await github.paginate(github.rest.pulls.listFiles, {
                 owner,
                 repo,

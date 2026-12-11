@@ -5,6 +5,7 @@ import type { ModuleOptions as AgentDiscoveryOptions } from 'nuxt-agent-discover
 import type { ModuleOptions as LlmsOptions } from 'nuxt-llms'
 import type { BuildContent } from '../../shared/types/build-content'
 import { getGitBranch, getGitEnv, getGitRoot, getLocalGitInfo } from '../../utils/git'
+import { contentCheckEvery } from '../../utils/github'
 import { getPackageJsonMetadata, inferSiteURL, resolveContentDir } from './utils'
 
 const logger = useLogger('comark-docs')
@@ -259,10 +260,10 @@ export default defineNuxtModule<ComarkDocsOptions>({
         // Layer-owned page (not derived from content/); still SSRs the content navigation shell.
         '/logos': { isr },
         // Previews are served live (SSR) off Runtime Cache; `/blob/**` is immutable commit HTML.
-        // `/pr/**` follows the PR's head like `/tree/**` follows a branch, so it shares the short TTL.
+        // `/pull/**` follows the PR's head like `/tree/**` follows a branch, so it shares the short TTL.
         '/tree/**': { isr, robots: 'noindex, nofollow' },
         '/blob/**': { isr: true, robots: 'noindex, nofollow' }, // Immutable since SHA-pinned
-        '/pr/**': { isr, robots: 'noindex, nofollow' },
+        '/pull/**': { isr, robots: 'noindex, nofollow' },
         // Raw markdown mirrors of every page, for agents.
         '/raw/**': { isr, robots: 'noindex' },
         // Global content indexes, invalidated by the push webhook on content changes.
@@ -275,9 +276,15 @@ export default defineNuxtModule<ComarkDocsOptions>({
         // Scanned from the app at build time, so they only change on deploy.
         '/.well-known/skills': { isr: true },
         '/.well-known/skills/**': { isr: true },
-        // Per-commit artifacts hydrating the client-side search database.
-        '/api/content/blob/*/manifest.json': { isr: true }, // Immutable since SHA-pinned
-        '/api/content/blob/*/snapshot/*': { isr: true }, // Immutable since SHA-pinned
+        // Production search: the commit served (`head`), then its artifacts (`at/<ref>`).
+        // The webhook purges `head`, the TTL bounds a failed delivery like the production commit's own check.
+        '/__nuxt_content/head.json': { isr: contentCheckEvery(process.env.VERCEL_ENV) },
+        '/__nuxt_content/head/**': { isr: contentCheckEvery(process.env.VERCEL_ENV) },
+        '/__nuxt_content/at/**': { isr: true }, // Immutable since SHA-pinned
+        // Preview search artifacts, immutable since SHA-pinned.
+        '/api/content/blob/*/manifest.json': { isr: true },
+        '/api/content/blob/*/snapshot/*': { isr: true },
+        '/api/content/pull/*/*/blob/**': { isr: true },
         '/api/code-explorer/**': { isr },
       }
 

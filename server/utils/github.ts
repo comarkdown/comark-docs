@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import { createStorage } from 'unstorage'
 import { github } from 'forges/github'
 import { fetchLastContentCommit } from '../../utils/github'
-import { createError, useRuntimeConfig } from 'nuxt/server'
+import { createError, getRouterParam, useRuntimeConfig, type RequestEvent } from 'nuxt/server'
 
 /** Constant-time string comparison. */
 export function safeCompare(a: string, b: string): boolean {
@@ -204,7 +204,20 @@ export async function authorizePreviewSha(sha: string): Promise<string> {
 }
 
 /**
- * Authorize a `/pr/:number` preview and resolve it to the PR's head commit SHA.
+ * The `:repo` and `:number` params of `/pull/:repo/:number`, validated.
+ * `:repo` names the content repo, the only one whose pull requests this site previews.
+ */
+export function pullTargetFromEvent(event: RequestEvent): { repo: string; number: number } {
+  const repo = getRouterParam(event, 'repo')
+  const number = parsePullNumber(getRouterParam(event, 'number') ?? '')
+  if (!repo || repo !== githubRepo().split('/')[1] || !number) {
+    throw createError({ status: 404, statusText: 'Unknown pull request' })
+  }
+  return { repo, number }
+}
+
+/**
+ * Authorize a `/pull/:repo/:number` preview and resolve it to the PR's head commit SHA.
  *
  * Same rule as `authorizePreviewSha`: same-repo PRs are always previewable, fork PRs only with the
  * `preview:enabled` label. Cached for 10 minutes so the preview follows new pushes and label removal

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { fetchPath, fetchWithFailure, INTRO_PAGE, NOT_FOUND_SLUG } from './utils'
 
 // The content commit production serves, resolved from the commit under test in CI (`NUXT_DOCS_GITHUB_BRANCH`).
-const head = await fetchWithFailure('/api/content/head')
-const { sha } = head.response.ok ? ((await head.response.json()) as { sha: string }) : { sha: undefined }
+const head = await fetchWithFailure('/__nuxt_content/head/default.json')
+const { ref: sha } = head.response.ok ? ((await head.response.json()) as { ref: string }) : { ref: undefined }
 
 describe('versioned previews', () => {
   it('resolves the production content commit', () => {

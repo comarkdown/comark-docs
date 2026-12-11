@@ -72,7 +72,7 @@ export function resolveRouteLayout(
   if (route.meta.layout === 'docs' || route.meta.layout === 'page') return route.meta.layout
   const layout = findNavigationLayout(navigation, path)
   const name = route.matched[0]?.name
-  if (!layout && (name === 'slug' || name === 'docs-pr' || name === 'docs-blob' || name === 'docs-tree')) return 'docs'
+  if (!layout && (name === 'slug' || name === 'docs-pull' || name === 'docs-blob' || name === 'docs-tree')) return 'docs'
   return layout
 }
 

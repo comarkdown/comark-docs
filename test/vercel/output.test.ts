@@ -16,6 +16,9 @@ if (!existsSync(join(outputDir, 'config.json'))) {
 /** `comarkDocs.isr` default in `modules/config/`, in seconds. */
 const TTL = 300
 
+/** The production commit's `checkEvery` outside `VERCEL_ENV=production`, in seconds (`server/content.ts`). */
+const CHECK_EVERY = 600
+
 /** Vercel's hard limit is 250 MB, the budget catches a dependency bundling far more than it needs. */
 const MAX_FUNCTION_MB = 100
 
@@ -96,7 +99,7 @@ describe('ISR', () => {
     ['/getting-started/introduction', TTL],
     ['/getting-started/introduction/_payload.json', TTL],
     ['/tree/main/getting-started/introduction', TTL],
-    ['/pr/1/getting-started/introduction', TTL],
+    ['/pull/comark-docs/1/getting-started/introduction', TTL],
     [`/blob/${SHA}/getting-started/introduction`, false],
     [`/blob/${SHA}/getting-started/introduction/_payload.json`, false],
     ['/raw/getting-started/introduction.md', TTL],
@@ -108,17 +111,36 @@ describe('ISR', () => {
     ['/.well-known/skills/index.json', false],
     [`/api/content/blob/${SHA}/manifest.json`, false],
     [`/api/content/blob/${SHA}/snapshot/default.json`, false],
+    [`/api/content/pull/comark-docs/1/blob/${SHA}/manifest.json`, false],
+    [`/api/content/pull/comark-docs/1/blob/${SHA}/snapshot/default.json`, false],
+    // Search follows the production commit through these, the webhook purges the head.
+    [`/__nuxt_content/at/${SHA}/manifest/default.json`, false],
+    [`/__nuxt_content/at/${SHA}/snapshot/default.json`, false],
+    ['/__nuxt_content/head.json', CHECK_EVERY],
+    ['/__nuxt_content/head/default.json', CHECK_EVERY],
     ['/api/code-explorer/comarkdown/comark-docs/README.md.json', TTL],
   ])('%s is cached with an expiration of %s', (path, expiration) => {
     expect(resolveFunction(path)?.expiration).toBe(expiration)
   })
 
   // Answers that must reflect the request: the webhook, the assistant stream, MCP, and the content at the commit served.
-  it.each(['/api/revalidate', '/api/assistant', '/api/content/head', '/__nuxt_content/navigation', '/mcp'])('%s is not cached', (path) => {
+  it.each([
+    '/api/revalidate',
+    '/api/assistant',
+    '/api/content/pull/comark-docs/1/head',
+    '/api/content/pull/comark-docs/1/snapshot/default.json',
+    '/__nuxt_content/navigation',
+    '/mcp',
+  ])('%s is not cached', (path) => {
     const resolved = resolveFunction(path)
     expect(resolved?.dest).toBeDefined()
     expect(resolved?.expiration).toBeUndefined()
   })
+})
+
+// A file from the build would shadow the commit the server serves.
+it('publishes no file for the content head or its commit routes', () => {
+  expect(['head.json', 'head', 'at'].filter((name) => existsSync(join(outputDir, 'static/__nuxt_content', name)))).toEqual([])
 })
 
 describe('server function', () => {
