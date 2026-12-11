@@ -5,10 +5,10 @@ export const isPagePath = (path: string): boolean => !path.split('/').at(-1)!.st
  * Vercel cache tags for a production response at `pathname`, which the push webhook invalidates.
  * - `content` on every response, for navigation changes.
  * - `content:<path>` per page, shared with its `_payload.json`.
- * Previews follow their own ref, so they get none.
+ * Previews follow their own ref and `/__nuxt_content/at/<ref>` never changes, so they get none.
  */
 export function contentCacheTags(pathname: string): string[] {
-  if (/^\/(?:tree|blob|pr)\//.test(pathname)) return []
+  if (/^\/(?:tree|blob|pull|__nuxt_content\/at)\//.test(pathname)) return []
   return ['content', contentTag(pathname)]
 }
 

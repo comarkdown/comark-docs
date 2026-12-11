@@ -1,8 +1,7 @@
 import { repoSlug, WebhookVerificationError, type ForgeEvent } from 'forges'
 import { github } from 'forges/github'
 import { rawUrl } from '#agent-discovery'
-import { DEFAULT_CONTENT_NAME } from 'comark-content'
-import { invalidateByTag, waitUntil } from '@vercel/functions'
+import { dangerouslyDeleteByTag, invalidateByTag, waitUntil } from '@vercel/functions'
 import { content } from '../content'
 import { createError, defineEventHandler, getRequestHeader, getRequestHost, getRequestProtocol, useRuntimeConfig } from 'nuxt/server'
 
@@ -56,7 +55,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Moves production to the last commit touching the content directory, and compares it with the one served before.
-  const { from, to, changed, removed, navigation } = await timings.time('refresh', () => content.refresh())
+  const { from, to, changed, removed, navigation, urls } = await timings.time('refresh', () => content.refresh())
   // Unpinned in dev, so `from` and `to` are both undefined there.
   if (from && from === to) {
     return { ok: true, skipped: 'no-content-changes' }
@@ -71,21 +70,20 @@ export default defineEventHandler(async (event) => {
         ...CONTENT_INDEXES.map(contentTag),
       ]
 
-  // Per-commit search artifacts (ISR, immutable).
-  const artifactBase = `/api/content/blob/${to}`
-  const pathsToWarm = to ? [`${artifactBase}/manifest.json`, `${artifactBase}/snapshot/${DEFAULT_CONTENT_NAME}.json`] : []
+  // Search follows the head to the new commit's artifacts (`at/<to>`), so these are warm before the head is purged.
+  const { warm: pathsToWarm, purge } = urls
 
   console.log(
     `${tag} ${from?.slice(0, 7) ?? 'none'} -> ${to?.slice(0, 7) ?? 'none'} navigation=${navigation} ` +
       `(changed=${changed.length}, removed=${removed.length}) | ` +
-      `${tags.length} to invalidate, ${pathsToWarm.length} to warm | ${timings.format()}`
+      `${tags.length} to invalidate, ${pathsToWarm.length} to warm, ${purge.length} to purge | ${timings.format()}`
   )
   for (const cacheTag of tags.slice(0, MAX_LOGGED_TAGS)) console.log(`${tag}   invalidate\t${cacheTag}`)
   if (tags.length > MAX_LOGGED_TAGS) console.log(`${tag}   invalidate\t... (${tags.length} total)`)
 
   // Dev has no ISR cache to invalidate
   if (import.meta.dev) {
-    return { ok: true, requestId, deliveryId, navigation, tags, dev: true }
+    return { ok: true, requestId, deliveryId, navigation, tags, purge, dev: true }
   }
 
   // Vercel serves each invalidated response stale once more, then renders it again in the background.
@@ -116,9 +114,15 @@ export default defineEventHandler(async (event) => {
         )
       )
 
+      // Deleted, not invalidated: a stale head would send search back to the previous commit once more.
+      await timings.time('purge', async () => {
+        const purgeTags = purge.map(contentTag)
+        for (let i = 0; i < purgeTags.length; i += MAX_TAGS_PER_CALL) await dangerouslyDeleteByTag(purgeTags.slice(i, i + MAX_TAGS_PER_CALL))
+      })
+
       const warmed = results.filter((r) => r.status === 'fulfilled').length
       console.log(
-        `${tag} complete: ${tags.length} invalidated, ${warmed} warmed, ${results.length - warmed} failed | ` +
+        `${tag} complete: ${tags.length} invalidated, ${warmed} warmed, ${results.length - warmed} failed, ${purge.length} purged | ` +
           `${timings.format()} | total=${timings.since()}ms`
       )
     })()
@@ -133,5 +137,6 @@ export default defineEventHandler(async (event) => {
     navigation,
     pages: { changed, removed },
     tags,
+    purge,
   }
 })

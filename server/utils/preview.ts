@@ -2,7 +2,7 @@ import type { AnyComarkContent } from 'comark-content'
 import type { RequestEvent } from 'nuxt/server'
 import { content } from '../content'
 
-// Preview instances for `/blob/:sha`, `/tree/:branch` and `/pr/:number`.
+// Preview instances for `/blob/:sha`, `/tree/:branch` and `/pull/:repo/:number`.
 const previews = new Map<string, AnyComarkContent>()
 
 const MAX_PREVIEW_INSTANCES = 8

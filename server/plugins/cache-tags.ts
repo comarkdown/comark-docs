@@ -11,9 +11,9 @@ export default defineNitroPlugin((nitroApp) => {
   // On Nitro 2 this gets the original h3 event, so a payload request still ends in `/_payload.json`.
   useServerHooks().hook('render:route', (_, { event }) => tag(getRequestURL(event).pathname))
 
-  // Raw markdown and the global indexes are served outside the Nuxt renderer.
+  // Raw markdown, the global indexes and the content head search follows are served outside the Nuxt renderer.
   nitroApp.hooks.hook('request', (event) => {
     const { pathname } = getRequestURL(event)
-    if (pathname.startsWith('/raw/') || CONTENT_INDEXES.includes(pathname)) return tag(pathname)
+    if (pathname.startsWith('/raw/') || pathname.startsWith('/__nuxt_content/head') || CONTENT_INDEXES.includes(pathname)) return tag(pathname)
   })
 })

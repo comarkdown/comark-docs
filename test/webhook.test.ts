@@ -18,7 +18,13 @@ describe('contentCacheTags', () => {
   it('leaves previews untagged, since production pushes never invalidate them', () => {
     expect(contentCacheTags('/tree/main/guide')).toEqual([])
     expect(contentCacheTags('/blob/abc1234/guide/_payload.json')).toEqual([])
-    expect(contentCacheTags('/pr/1/guide')).toEqual([])
+    expect(contentCacheTags('/pull/comark-docs/1/guide')).toEqual([])
     expect(contentCacheTags('/treehouse')).toEqual(['content', 'content:/treehouse'])
+  })
+
+  // `refresh().urls.purge` lists the head, `at/<ref>` never changes once cached.
+  it('tags the content head, but not the commit routes', () => {
+    expect(contentCacheTags('/__nuxt_content/head/default.json')).toEqual(['content', 'content:/__nuxt_content/head/default.json'])
+    expect(contentCacheTags(`/__nuxt_content/at/${'a'.repeat(40)}/snapshot/default.json`)).toEqual([])
   })
 })

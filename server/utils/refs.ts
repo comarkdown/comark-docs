@@ -26,7 +26,7 @@ export function parseBranchName(value: string): string | null {
   if (branch.endsWith('/') || branch.endsWith('.lock')) return null
   // GitHub resolves the hidden `pull/<n>/head` refs (and fully-qualified `refs/...`) wherever a
   // branch is accepted, which would let unreviewed fork commits through `/tree/` — PR previews go
-  // through `/pr/:number`, which enforces the authorization rules.
+  // through `/pull/:repo/:number`, which enforces the authorization rules.
   if (branch.startsWith('pull/') || branch.startsWith('refs/')) return null
   return branch
 }

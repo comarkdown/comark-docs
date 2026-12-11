@@ -37,10 +37,10 @@ export function useDocsContent(): ComputedRef<ActiveContent> {
       mode = 'blob'
       ref = route.params.ref as string
       routeBase = `/blob/${ref}`
-    } else if (route.params.number && route.path.startsWith('/pr/')) {
-      mode = 'pr'
+    } else if (route.params.number && route.path.startsWith('/pull/')) {
+      mode = 'pull'
       ref = route.params.number as string
-      routeBase = `/pr/${ref}`
+      routeBase = `/pull/${route.params.repo}/${ref}`
     }
 
     const apiBase = `/api/content${routeBase}`
