@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ContentListFile } from 'comark-content'
 import type { GitHubCommit } from '../server/utils/github'
-import { changesForPush, contentCacheTags, diffContent, indexByFileKey } from '../server/utils/webhook'
+import { changesForPush, contentCacheTags, contentTag, diffContent, indexByFileKey } from '../server/utils/webhook'
 
 const commit = (partial: GitHubCommit): GitHubCommit => partial
 
@@ -67,6 +67,12 @@ describe('contentCacheTags', () => {
     expect(contentCacheTags('/guide/intro/_payload.json')).toEqual(['content', 'content:/guide/intro'])
     expect(contentCacheTags('/')).toEqual(['content', 'content:/'])
     expect(contentCacheTags('/_payload.json')).toEqual(['content', 'content:/'])
+  })
+
+  // Manifest paths keep the letters, request URLs are percent-encoded.
+  it('tags a non-ASCII page the same from its path and its request URL', () => {
+    expect(contentTag('/guide/café')).toBe('content:/guide/caf%C3%A9')
+    expect(contentTag('/guide/caf%C3%A9/_payload.json')).toBe('content:/guide/caf%C3%A9')
   })
 
   it('leaves previews untagged, since production pushes never invalidate them', () => {

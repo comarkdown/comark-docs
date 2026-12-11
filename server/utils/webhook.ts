@@ -76,7 +76,8 @@ export function contentCacheTags(pathname: string): string[] {
 }
 
 export function contentTag(pathname: string): string {
-  return `content:${pathname.replace(/\/?_payload\.json$/, '') || '/'}`
+  // Percent-encoded like a request URL, which leaves an already-encoded path alone.
+  return `content:${new URL(pathname, 'http://localhost').pathname.replace(/\/?_payload\.json$/, '') || '/'}`
 }
 
 /** Rebuilt from the whole tree, so any content change invalidates them. */
