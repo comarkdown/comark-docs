@@ -15,11 +15,11 @@ minimumReleaseAgeExclude:
   - comark-content
 
 overrides:
-  # Nuxt Content v4 isn't on npm yet: nuxt/content#3956 (content that follows a branch).
-  '@nuxt/content': https://pkg.pr.new/@nuxt/content@3622fee
+  # Nuxt Content v4 isn't on npm yet: nuxt/content#3962 (`content.cacheTags`), on top of #3956 (content that follows a branch).
+  '@nuxt/content': https://pkg.pr.new/@nuxt/content@8c14178
   # Repeated from @nuxt/content, since pnpm does not apply a dependency's overrides.
-  # comark-content #202 (`refreshTags()` and normalized `get()` tags), until it's released.
-  comark-content: https://pkg.pr.new/comark-content@6633bcd
+  # comark-content #202 with #203 (`refresh()` returns the tags to invalidate), until it's released.
+  comark-content: https://pkg.pr.new/comark-content@d3b9279
 
 # The overrides above are pkg.pr.new tarballs.
 blockExoticSubdeps: false

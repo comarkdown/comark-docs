@@ -179,7 +179,7 @@ describe('a push to the production branch', () => {
     expect(await page('/getting-started/configuration')).not.toContain('Pushed without a build.')
   })
 
-  it('moves to a commit changing one page, and invalidates that page and the global indexes', async () => {
+  it('moves to a commit changing one page, and invalidates the responses that read it', async () => {
     const tags = await cacheTags()
     const second = commit('edit configuration', (files) => {
       files[CONFIGURATION] += '\nPushed without a build.\n'
@@ -194,7 +194,8 @@ describe('a push to the production branch', () => {
         ...warm(second),
       ].sort()
     )
-    expect(stale(tags, pushed)).toEqual([...pageUrls('/getting-started/configuration'), ...INDEXES])
+    // The other indexes only read the navigation, which a body edit leaves alone; `/rss.xml` dates follow at its ISR expiry.
+    expect(stale(tags, pushed)).toEqual([...pageUrls('/getting-started/configuration'), '/llms-full.txt'])
     expect(await head()).toBe(second)
     expect(await page('/getting-started/configuration')).toContain('Pushed without a build.')
     // Production search loads the new commit's index, which needs no pull request access on the token.

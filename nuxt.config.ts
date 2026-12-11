@@ -32,7 +32,8 @@ export default defineNuxtConfig({
   ],
   ignore: ['content/**'],
   // `server/content.ts` declares the content, served live at a commit chosen at runtime.
-  content: { compatibilityVersion: 4 },
+  // Tags each response with the content it read, which the push webhook invalidates.
+  content: { compatibilityVersion: 4, cacheTags: true },
   components: [
     // Markdown components keep the name Markdown addresses them by: `CodeExplorer`, not `ContentCodeExplorer`.
     // Not global: the pages pass them to `MarkdownDocument` themselves (see `app/utils/content-components.ts`).
@@ -48,6 +49,8 @@ export default defineNuxtConfig({
     excludeAppSources: true,
     sources: ['/api/__sitemap__/urls'],
     exclude: ['/tree/**', '/blob/**', '/pr/**'],
+    // ISR caches it (`modules/config`). The module's own cache would serve it without reading content, so without its cache tags.
+    cacheMaxAgeSeconds: 0,
   },
   // Markdown for agents: content negotiation on every page, `/raw/**`, the `llms.txt` bridge, `sitemap.md`,
   // the api-catalog, the MCP server card and Agent Skills. Every page negotiates, since the content sections

@@ -1,6 +1,6 @@
 import { repoSlug, WebhookVerificationError, type ForgeEvent } from 'forges'
 import { github } from 'forges/github'
-import { DEFAULT_CONTENT_NAME, refreshTags } from 'comark-content'
+import { DEFAULT_CONTENT_NAME } from 'comark-content'
 import { invalidateByTag, waitUntil } from '@vercel/functions'
 import { content } from '../content'
 import { createError, defineEventHandler, getRequestHeader, getRequestHost, getRequestProtocol, useRuntimeConfig } from 'nuxt/server'
@@ -55,16 +55,14 @@ export default defineEventHandler(async (event) => {
   }
 
   // Moves production to the last commit touching the content directory, and compares it with the one served before.
-  const refresh = await timings.time('refresh', () => content.refresh())
-  const { from, to, changed, removed, navigation } = refresh
+  const { from, to, changed, removed, navigation, tags } = await timings.time('refresh', () => content.refresh())
   // Unpinned in dev, so `from` and `to` are both undefined there.
   if (from && from === to) {
     return { ok: true, skipped: 'no-content-changes' }
   }
 
-  // The `read:after` tags of the changed and removed documents (see `server/plugins/cache-tags.ts`).
+  // The tags of the changed documents, which Nuxt Content put on every response that read them (`content.cacheTags`).
   // A navigation change also names `content:navigation`, which every page reads.
-  const tags = refreshTags(refresh)
 
   // Per-commit search artifacts (ISR, immutable).
   const artifactBase = `/api/content/blob/${to}`

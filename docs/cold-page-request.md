@@ -56,7 +56,7 @@ does, so a nonexistent branch can't be replayed into one GitHub API call per req
 
 **On a content push**, `server/api/revalidate.post.ts` calls `content.refresh()`. It asks GitHub for
 the last content commit, stores it, and returns the pages that changed. The webhook then invalidates their cache tags,
-which every response that read them carries (`server/plugins/cache-tags.ts`), and every page's when the navigation changed. The next request for an
+which Nuxt Content puts on every response that read them (`content.cacheTags`), and every page's when the navigation changed. The next request for an
 invalidated page is served stale while it re-renders in the background. If the webhook fails, production follows within one hour.
 
 Parsed manifests and bodies live under a namespace named after Nuxt's build ID. Vercel Runtime Cache
