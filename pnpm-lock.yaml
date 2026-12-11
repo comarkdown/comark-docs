@@ -173,7 +173,7 @@ settings:
 
 overrides:
   '@nuxt/content': https://pkg.pr.new/@nuxt/content@3622fee
-  comark-content: https://pkg.pr.new/comark-content@1f3ff27
+  comark-content: https://pkg.pr.new/comark-content@6633bcd
 
 importers:
 
@@ -261,8 +261,8 @@ importers:
         specifier: ^0.10.0
         version: 0.10.0
       comark-content:
-        specifier: https://pkg.pr.new/comark-content@1f3ff27
-        version: https://pkg.pr.new/comark-content@1f3ff27(forges@0.4.1)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2)))
+        specifier: https://pkg.pr.new/comark-content@6633bcd
+        version: https://pkg.pr.new/comark-content@6633bcd(forges@0.4.1)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2)))
       defu:
         specifier: ^6.1.7
         version: 6.1.7
@@ -3439,8 +3439,8 @@ packages:
   colortranslator@5.0.0:
     resolution: {integrity: sha512-Z3UPUKasUVDFCDYAjP2fmlVRf1jFHJv1izAmPjiOa0OCIw1W7iC8PZ2GsoDa8uZv+mKyWopxxStT9q05+27h7w==}
 
-  comark-content@https://pkg.pr.new/comark-content@1f3ff27:
-    resolution: {integrity: sha512-isUszSA9ABY0uSsEdZKvce2e1feQT0plfG+jh25w4fcqdTbbdJkn6uNc9NwBAI1FPifdApYU1VFv2tMMq5fKGQ==, tarball: https://pkg.pr.new/comark-content@1f3ff27}
+  comark-content@https://pkg.pr.new/comark-content@6633bcd:
+    resolution: {integrity: sha512-L48dPGZHH4tWJ4OisL1BnIMghXvo59Qdpt96UbPFXWmwZrq21oJE5N+iDYaPO56wG5jdVH/49ORNaKtR+QDWWA==, tarball: https://pkg.pr.new/comark-content@6633bcd}
     version: 0.7.0
     engines: {node: '>=22.18.0'}
     hasBin: true
@@ -7480,7 +7480,7 @@ snapshots:
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.69.0)(vite@8.4.0(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))
       '@sqlite.org/sqlite-wasm': 3.54.1-build1
       comark: 0.10.0
-      comark-content: https://pkg.pr.new/comark-content@1f3ff27(forges@0.4.1)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2)))
+      comark-content: https://pkg.pr.new/comark-content@6633bcd(forges@0.4.1)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2)))
       defu: 6.1.7
       forges: 0.4.1
       jiti: 2.7.0
@@ -10123,7 +10123,7 @@ snapshots:
 
   colortranslator@5.0.0: {}
 
-  comark-content@https://pkg.pr.new/comark-content@1f3ff27(forges@0.4.1)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2))):
+  comark-content@https://pkg.pr.new/comark-content@6633bcd(forges@0.4.1)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2))):
     dependencies:
       comark: 0.10.0
       hookable: 6.1.2

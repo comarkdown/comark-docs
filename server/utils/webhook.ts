@@ -1,21 +1,19 @@
-/** A `.navigation.yml` is a document with a path, but not a page of the site. */
-export const isPagePath = (path: string): boolean => !path.split('/').at(-1)!.startsWith('.')
+/** Vercel's limit of cache tags per response. */
+const MAX_CACHE_TAGS = 128
 
 /**
- * Vercel cache tags for a production response at `pathname`, which the push webhook invalidates.
- * - `content` on every response, for navigation changes.
- * - `content:<path>` per page, shared with its `_payload.json`.
- * Previews follow their own ref, so they get none.
+ * Vercel cache tags for a production response at `pathname`, from the `read:after` tags of the reads that built it.
+ * The push webhook invalidates `refreshTags()` of the change, which names them.
+ * - The indexes also get `content:query`, which any change invalidates: RSS dates and `llms-full.txt` follow every page.
+ * - A response past Vercel's limit, such as `llms-full.txt` on a large site, falls back to `content` and `content:query`.
+ * - Previews follow their own ref, so they get none.
  */
-export function contentCacheTags(pathname: string): string[] {
+export function contentCacheTags(pathname: string, readTags: Iterable<string>): string[] {
   if (/^\/(?:tree|blob|pr)\//.test(pathname)) return []
-  return ['content', contentTag(pathname)]
+  const tags = new Set(readTags)
+  if (CONTENT_INDEXES.includes(pathname)) tags.add('content:query')
+  return tags.size > MAX_CACHE_TAGS ? ['content', 'content:query'] : [...tags]
 }
 
-export function contentTag(pathname: string): string {
-  // Percent-encoded like a request URL, which leaves an already-encoded path alone.
-  return `content:${new URL(pathname, 'http://localhost').pathname.replace(/\/?_payload\.json$/, '') || '/'}`
-}
-
-/** Rebuilt from the whole tree, so any content change invalidates them. */
+/** Rebuilt from the whole tree. */
 export const CONTENT_INDEXES = ['/llms.txt', '/llms-full.txt', '/rss.xml', '/sitemap.xml', '/sitemap.md']

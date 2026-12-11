@@ -1,7 +1,6 @@
 import { repoSlug, WebhookVerificationError, type ForgeEvent } from 'forges'
 import { github } from 'forges/github'
-import { rawUrl } from '#agent-discovery'
-import { DEFAULT_CONTENT_NAME } from 'comark-content'
+import { DEFAULT_CONTENT_NAME, refreshTags } from 'comark-content'
 import { invalidateByTag, waitUntil } from '@vercel/functions'
 import { content } from '../content'
 import { createError, defineEventHandler, getRequestHeader, getRequestHost, getRequestProtocol, useRuntimeConfig } from 'nuxt/server'
@@ -9,7 +8,7 @@ import { createError, defineEventHandler, getRequestHeader, getRequestHost, getR
 /** Vercel's documented limit for one bulk tag purge. */
 const MAX_TAGS_PER_CALL = 16
 
-/** A push touching many pages yields one tag per page and raw twin, so the log prints only the first ones. */
+/** A push touching many pages yields one tag per page, so the log prints only the first ones. */
 const MAX_LOGGED_TAGS = 10
 
 export default defineEventHandler(async (event) => {
@@ -56,20 +55,16 @@ export default defineEventHandler(async (event) => {
   }
 
   // Moves production to the last commit touching the content directory, and compares it with the one served before.
-  const { from, to, changed, removed, navigation } = await timings.time('refresh', () => content.refresh())
+  const refresh = await timings.time('refresh', () => content.refresh())
+  const { from, to, changed, removed, navigation } = refresh
   // Unpinned in dev, so `from` and `to` are both undefined there.
   if (from && from === to) {
     return { ok: true, skipped: 'no-content-changes' }
   }
 
-  // Navigation renders on every page, so a change to it invalidates all of them through the shared tag.
-  // A removed page is invalidated too, so it stops being served.
-  const tags = navigation
-    ? ['content']
-    : [
-        ...[...changed, ...removed].filter(isPagePath).flatMap((path) => [contentTag(path), contentTag(new URL(rawUrl(event, path)).pathname)]),
-        ...CONTENT_INDEXES.map(contentTag),
-      ]
+  // The `read:after` tags of the changed and removed documents (see `server/plugins/cache-tags.ts`).
+  // A navigation change also names `content:navigation`, which every page reads.
+  const tags = refreshTags(refresh)
 
   // Per-commit search artifacts (ISR, immutable).
   const artifactBase = `/api/content/blob/${to}`
