@@ -27,7 +27,7 @@ export default defineNitroPlugin((nitroApp) => {
           } catch (error) {
             // Vercel caches a 404 too, which a push adding the page must invalidate.
             // h3 renders the error after the handler, outside this context.
-            tag()
+            await tag()
             throw error
           }
         })
