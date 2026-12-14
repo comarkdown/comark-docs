@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Public endpoint: reject anything that isn't a commit SHA before it becomes a
-  // preview-content registry entry (see `getPreviewContent`) or a GitHub ref.
+  // preview instance (see `servePreview`) or a GitHub ref.
   const sha = parseCommitSha(rawSha)
   if (!sha) {
     throw createError({ status: 400, statusText: 'Invalid commit SHA' })
