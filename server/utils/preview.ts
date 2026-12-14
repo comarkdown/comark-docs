@@ -1,5 +1,5 @@
 import { createRefRegistry } from 'comark-content/server'
-import type { RequestEvent } from 'nuxt/server'
+import { getRouterParam, type RequestEvent } from 'nuxt/server'
 import { content } from '../content'
 
 // Preview instances for `/blob/:sha`, `/tree/:branch` and `/pull/:repo/:number`, kept warm across requests on a Fluid instance.
@@ -17,13 +17,11 @@ export async function authorizeCommit(sha: string): Promise<string> {
 /**
  * Serve a preview request through the instance pinned to `sha`, or the live one when it serves `sha`.
  */
-export async function servePreview(event: RequestEvent, sha: string, segment: string) {
-  const request = event.req
-  const url = new URL(request.url)
-  // The content handler answers under `/__nuxt_content`.
-  url.pathname = url.pathname.replace(`/api/content${segment}`, '/__nuxt_content')
-  const rewritten = new Request(url, request)
+export async function servePreview(event: RequestEvent, sha: string) {
+  // The content handler answers under `/__nuxt_content`; `path` is the route's `[...path]`, still percent-encoded.
+  const url = new URL(event.req.url)
+  url.pathname = `/__nuxt_content/${getRouterParam(event, 'path')}`
 
   const served = (await content.manifest()).ref
-  return (served === sha ? content : previews.get(sha)!).handler(rewritten)
+  return (served === sha ? content : previews.get(sha)!).handler(new Request(url, event.req))
 }

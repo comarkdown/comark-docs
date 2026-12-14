@@ -23,5 +23,5 @@ export default defineEventHandler(async (event) => {
   const fullSha = await authorizeCommit(sha)
 
   // Head-of-branch requests reuse the shared prod instance; `servePreview()` handles that.
-  return servePreview(event, fullSha, `/blob/${rawSha}`)
+  return servePreview(event, fullSha)
 })

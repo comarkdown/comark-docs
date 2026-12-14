@@ -5,7 +5,6 @@ import { defineEventHandler } from 'nuxt/server'
  * Follows new pushes within the PR lookup's TTL, so no ISR rule.
  */
 export default defineEventHandler(async (event) => {
-  const { repo, number } = pullTargetFromEvent(event)
-  const sha = await resolvePullPreviewSha(number)
-  return servePreview(event, sha, `/pull/${repo}/${number}`)
+  const sha = await resolvePullPreviewSha(pullTargetFromEvent(event).number)
+  return servePreview(event, sha)
 })

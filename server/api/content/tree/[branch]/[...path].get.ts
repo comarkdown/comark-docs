@@ -15,5 +15,5 @@ export default defineEventHandler(async (event) => {
 
   // `cacheMisses`: the ref comes from the URL, so a miss must not re-cost a GitHub call each time.
   const sha = await resolveContentSha(branch, useRuntimeConfig().docs.contentDir, { cacheMisses: true })
-  return servePreview(event, sha, `/tree/${rawBranch}`)
+  return servePreview(event, sha)
 })
