@@ -1,33 +1,10 @@
-import type { AnyComarkContent } from 'comark-content'
+import { createRefRegistry } from 'comark-content/server'
 import type { RequestEvent } from 'nuxt/server'
 import { content } from '../content'
 
-// Preview instances for `/blob/:sha`, `/tree/:branch` and `/pull/:repo/:number`.
-const previews = new Map<string, AnyComarkContent>()
-
-const MAX_PREVIEW_INSTANCES = 8
-
-function getPreviewContent(sha: string): AnyComarkContent {
-  const existing = previews.get(sha)
-  if (existing) {
-    previews.delete(sha)
-    previews.set(sha, existing)
-    return existing
-  }
-
-  const instance = content.withRef(sha)
-  previews.set(sha, instance)
-
-  while (previews.size > MAX_PREVIEW_INSTANCES) {
-    const oldest = previews.keys().next()
-    if (oldest.done) break
-    const evicted = previews.get(oldest.value)
-    previews.delete(oldest.value)
-    void evicted?.dispose().catch(() => {})
-  }
-
-  return instance
-}
+// Preview instances for `/blob/:sha`, `/tree/:branch` and `/pull/:repo/:number`, kept warm across requests on a Fluid instance.
+// The 8 most recently used stay, so a long-lived function doesn't keep every previewed commit in memory.
+const previews = createRefRegistry(content)
 
 /**
  * {@link authorizePreviewSha}, skipped for the commit production serves.
@@ -48,5 +25,5 @@ export async function servePreview(event: RequestEvent, sha: string, segment: st
   const rewritten = new Request(url, request)
 
   const served = (await content.manifest()).ref
-  return (served === sha ? content : getPreviewContent(sha)).handler(rewritten)
+  return (served === sha ? content : previews.get(sha)!).handler(rewritten)
 }
