@@ -4,6 +4,10 @@ import { type ContentOptions, comarkContent } from 'comark-content'
 import markdown from 'comark-content/plugins/markdown'
 import yaml from 'comark-content/plugins/yaml'
 import tracingOtel from 'comark-content/plugins/tracing/otel'
+import components from 'comark/plugins/components'
+import attributes from 'comark/plugins/attributes'
+import alert from 'comark/plugins/alert'
+import taskList from 'comark/plugins/task-list'
 import security from 'comark/plugins/security'
 import emoji from 'comark/plugins/emoji'
 import toc from 'comark/plugins/toc'
@@ -15,7 +19,13 @@ const LISTING_FIELDS = ['title', 'description', 'navigation', 'icon', 'layout']
 
 // Bump CONTENT_PARSER_VERSION in `server/utils/cache.ts` when these plugins or their options change cached output.
 // The highlighter is the site's choice (`comarkDocs.highlighter`), so it is passed in.
+// comark-content's markdown plugin installs only `frontmatter` from comark-content 0.8, so list the
+// syntax docs pages use: components (`::note`), attributes, GitHub alerts, and task lists.
 const comarkPlugins = (highlighter: ComarkPlugin) => [
+  components(),
+  attributes(),
+  alert(),
+  taskList(),
   mermaid({ theme: 'zinc-light', themeDark: 'zinc-dark' }),
   highlighter,
   toc({ depth: 3 }),
