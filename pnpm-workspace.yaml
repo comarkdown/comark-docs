@@ -8,11 +8,14 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   # First-party packages, published and consumed here in the same session.
+  - '@comark/plugin-beautiful-mermaid'
+  - '@comark/plugin-rangi'
   - '@comark/vue'
   - '@nuxt/ui'
   - comark
   - comark-content
   - nuxt-agent-discovery
+  - comark-linter@0.15.4
 
 overrides:
   # Keep the workspace on a single h3 major (v1), matching comark-content.

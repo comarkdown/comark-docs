@@ -11,7 +11,7 @@ import taskList from 'comark/plugins/task-list'
 import security from 'comark/plugins/security'
 import emoji from 'comark/plugins/emoji'
 import toc from 'comark/plugins/toc'
-import mermaid from 'comark/plugins/mermaid'
+import mermaid from '@comark/plugin-beautiful-mermaid'
 import { contentTracer } from '../server/utils/tracer.ts'
 
 /** Frontmatter kept in the manifest, so `list()` and `navigation()` render without reading bodies. */
