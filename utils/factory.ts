@@ -4,10 +4,16 @@ import { type ContentOptions, comarkContent } from 'comark-content'
 import markdown from 'comark-content/plugins/markdown'
 import yaml from 'comark-content/plugins/yaml'
 import tracingOtel from 'comark-content/plugins/tracing/otel'
+import linkify from 'comark/plugins/linkify'
+import html from 'comark/plugins/html'
+import components from 'comark/plugins/components'
+import attributes from 'comark/plugins/attributes'
+import alert from 'comark/plugins/alert'
+import taskList from 'comark/plugins/task-list'
 import security from 'comark/plugins/security'
 import emoji from 'comark/plugins/emoji'
 import toc from 'comark/plugins/toc'
-import mermaid from 'comark/plugins/mermaid'
+import mermaid from '@comark/plugin-beautiful-mermaid'
 import { contentTracer } from '../server/utils/tracer.ts'
 
 /** Frontmatter kept in the manifest, so `list()` and `navigation()` render without reading bodies. */
@@ -15,7 +21,16 @@ const LISTING_FIELDS = ['title', 'description', 'navigation', 'icon', 'layout']
 
 // Bump CONTENT_PARSER_VERSION in `server/utils/cache.ts` when these plugins or their options change cached output.
 // The highlighter is the site's choice (`comarkDocs.highlighter`), so it is passed in.
+// comark-content's markdown plugin installs only `frontmatter` from comark-content 0.8, so list the
+// syntax Comark used to install by default: autolinks, raw HTML, components (`::note`), attributes,
+// GitHub alerts, and task lists. Sites on the layer may rely on any of them.
 const comarkPlugins = (highlighter: ComarkPlugin) => [
+  linkify(),
+  html(),
+  components(),
+  attributes(),
+  alert(),
+  taskList(),
   mermaid({ theme: 'zinc-light', themeDark: 'zinc-dark' }),
   highlighter,
   toc({ depth: 3 }),
