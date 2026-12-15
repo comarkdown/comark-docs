@@ -282,7 +282,7 @@ importers:
         version: 2.7.0
       js-yaml:
         specifier: ^5.5.0
-        version: 5.5.0
+        version: 5.6.0
       nuxt-agent-discovery:
         specifier: ^0.8.2
         version: 0.8.2(c37f072d05a5204ecf27e5713deb37b4)
@@ -4675,10 +4675,6 @@ packages:
 
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
-
-  js-yaml@5.5.0:
-    resolution: {integrity: sha512-paNr4LFIFPjeeSmwNYdrb8FafLLG/Cr2Af3GjbsHJ5CxIjH4r0c2emlmRdAtpPAieP1gRVzk6buBbVP5gBMGAg==}
-    hasBin: true
 
   js-yaml@5.6.0:
     resolution: {integrity: sha512-fF1WnlbTX3gxmLf3gjj8qXnXFVMA1E7UcYQeUhI+FwyvAVE5kxaGqJWBIqBVyyxItIGfo3wU3xRzBJxR6iSG1g==}
@@ -11190,10 +11186,6 @@ snapshots:
   js-tokens@10.0.2: {}
 
   js-tokens@4.0.0: {}
-
-  js-yaml@5.5.0:
-    dependencies:
-      argparse: 3.0.3
 
   js-yaml@5.6.0:
     dependencies:
