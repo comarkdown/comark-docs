@@ -29,15 +29,7 @@ export function useDocsContent(): ComputedRef<ActiveContent> {
     let ref: string | undefined
     let routeBase = ''
 
-    if (route.params.ref && route.path.startsWith('/tree/')) {
-      mode = 'tree'
-      ref = route.params.ref as string
-      routeBase = `/tree/${encodeURIComponent(ref)}`
-    } else if (route.params.ref && route.path.startsWith('/blob/')) {
-      mode = 'blob'
-      ref = route.params.ref as string
-      routeBase = `/blob/${ref}`
-    } else if (route.params.number && route.path.startsWith('/pull/')) {
+    if (route.params.number && route.path.startsWith('/pull/')) {
       mode = 'pull'
       ref = route.params.number as string
       routeBase = `/pull/${route.params.repo}/${ref}`

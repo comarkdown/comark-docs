@@ -98,10 +98,7 @@ describe('ISR', () => {
     ['/getting-started', TTL],
     ['/getting-started/introduction', TTL],
     ['/getting-started/introduction/_payload.json', TTL],
-    ['/tree/main/getting-started/introduction', TTL],
     ['/pull/comark-docs/1/getting-started/introduction', TTL],
-    [`/blob/${SHA}/getting-started/introduction`, false],
-    [`/blob/${SHA}/getting-started/introduction/_payload.json`, false],
     ['/raw/getting-started/introduction.md', TTL],
     ['/llms.txt', TTL],
     ['/llms-full.txt', TTL],
@@ -109,13 +106,12 @@ describe('ISR', () => {
     ['/rss.xml', TTL],
     ['/openapi.json', TTL],
     ['/.well-known/skills/index.json', false],
-    [`/api/content/blob/${SHA}/manifest.json`, false],
-    [`/api/content/blob/${SHA}/snapshot/default.json`, false],
-    // Search follows the production commit through these, the webhook purges the head.
+    // Search follows the redirect to the production commit's artifacts, which the webhook purges.
     [`/__nuxt_content/at/${SHA}/manifest/default.json`, false],
     [`/__nuxt_content/at/${SHA}/snapshot/default.json`, false],
-    ['/__nuxt_content/head.json', CHECK_EVERY],
-    ['/__nuxt_content/head/default.json', CHECK_EVERY],
+    ['/__nuxt_content/manifest.json', CHECK_EVERY],
+    ['/__nuxt_content/manifest/default.json', CHECK_EVERY],
+    ['/__nuxt_content/snapshot/default.json', CHECK_EVERY],
     ['/api/code-explorer/comarkdown/comark-docs/README.md.json', TTL],
   ])('%s is cached with an expiration of %s', (path, expiration) => {
     expect(resolveFunction(path)?.expiration).toBe(expiration)
@@ -128,6 +124,7 @@ describe('ISR', () => {
     '/api/content/pull/comark-docs/1/snapshot/default.json',
     '/__nuxt_content/navigation',
     '/mcp',
+    `/blob/${SHA}/getting-started/introduction`,
   ])('%s is not cached', (path) => {
     const resolved = resolveFunction(path)
     expect(resolved?.dest).toBeDefined()
@@ -135,9 +132,11 @@ describe('ISR', () => {
   })
 })
 
-// A file from the build would shadow the commit the server serves.
-it('publishes no file for the content head or its commit routes', () => {
-  expect(['head.json', 'head', 'at'].filter((name) => existsSync(join(outputDir, 'static/__nuxt_content', name)))).toEqual([])
+// An unversioned file from the build would shadow the redirect to the commit the server serves.
+it('publishes the build commit only under at/<sha>', () => {
+  const published = readdirSync(join(outputDir, 'static/__nuxt_content'))
+  expect(published).toEqual(['at'])
+  expect(readdirSync(join(outputDir, 'static/__nuxt_content/at'))).toEqual([expect.stringMatching(/^[0-9a-f]{40}$/)])
 })
 
 describe('server function', () => {

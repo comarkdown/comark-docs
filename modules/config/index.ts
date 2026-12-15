@@ -259,10 +259,7 @@ export default defineNuxtModule<ComarkDocsOptions>({
         '/': { isr },
         // Layer-owned page (not derived from content/); still SSRs the content navigation shell.
         '/logos': { isr },
-        // Previews are served live (SSR) off Runtime Cache; `/blob/**` is immutable commit HTML.
-        // `/pull/**` follows the PR's head like `/tree/**` follows a branch, so it shares the short TTL.
-        '/tree/**': { isr, robots: 'noindex, nofollow' },
-        '/blob/**': { isr: true, robots: 'noindex, nofollow' }, // Immutable since SHA-pinned
+        // Pull request previews follow the PR's head, rendered off Runtime Cache.
         '/pull/**': { isr, robots: 'noindex, nofollow' },
         // Raw markdown mirrors of every page, for agents.
         '/raw/**': { isr, robots: 'noindex' },
@@ -276,14 +273,12 @@ export default defineNuxtModule<ComarkDocsOptions>({
         // Scanned from the app at build time, so they only change on deploy.
         '/.well-known/skills': { isr: true },
         '/.well-known/skills/**': { isr: true },
-        // Production search: the commit served (`head`), then its artifacts (`at/<ref>`).
-        // The webhook purges `head`, the TTL bounds a failed delivery like the production commit's own check.
-        '/__nuxt_content/head.json': { isr: contentCheckEvery(process.env.VERCEL_ENV) },
-        '/__nuxt_content/head/**': { isr: contentCheckEvery(process.env.VERCEL_ENV) },
+        // Production search: `manifest` and `snapshot` redirect to the served commit's artifacts (`at/<ref>`).
+        // The webhook purges the redirects, the TTL bounds a failed delivery like the production commit's own check.
+        '/__nuxt_content/manifest.json': { isr: contentCheckEvery(process.env.VERCEL_ENV) },
+        '/__nuxt_content/manifest/**': { isr: contentCheckEvery(process.env.VERCEL_ENV) },
+        '/__nuxt_content/snapshot/**': { isr: contentCheckEvery(process.env.VERCEL_ENV) },
         '/__nuxt_content/at/**': { isr: true }, // Immutable since SHA-pinned
-        // Preview search artifacts, immutable since SHA-pinned.
-        '/api/content/blob/*/manifest.json': { isr: true },
-        '/api/content/blob/*/snapshot/*': { isr: true },
         '/api/code-explorer/**': { isr },
       }
 

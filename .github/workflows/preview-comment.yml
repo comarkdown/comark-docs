@@ -103,8 +103,6 @@ jobs:
                       ...pages.map((page) => `- [/${page.route}](${page.url})`),
                     ]
                   : []),
-                '',
-                `Pinned to the current head: [\`${pr.head.sha.slice(0, 7)}\`](${SITE_URL}/blob/${pr.head.sha})`,
                 ...(internal
                   ? []
                   : ['', `Enabled by the \`${PREVIEW_LABEL}\` label — remove it to disable the preview.`]),

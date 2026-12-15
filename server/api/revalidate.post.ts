@@ -70,7 +70,7 @@ export default defineEventHandler(async (event) => {
         ...CONTENT_INDEXES.map(contentTag),
       ]
 
-  // Search follows the head to the new commit's artifacts (`at/<to>`), so these are warm before the head is purged.
+  // Search follows a redirect to the new commit's artifacts (`at/<to>`), so these are warm before the redirect is purged.
   const { warm: pathsToWarm, purge } = urls
 
   console.log(
@@ -114,7 +114,7 @@ export default defineEventHandler(async (event) => {
         )
       )
 
-      // Deleted, not invalidated: a stale head would send search back to the previous commit once more.
+      // Deleted, not invalidated: a stale redirect would send search back to the previous commit once more.
       await timings.time('purge', async () => {
         const purgeTags = purge.map(contentTag)
         for (let i = 0; i < purgeTags.length; i += MAX_TAGS_PER_CALL) await dangerouslyDeleteByTag(purgeTags.slice(i, i + MAX_TAGS_PER_CALL))

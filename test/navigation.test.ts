@@ -117,16 +117,16 @@ describe('findNavigationLayout', () => {
     expect(findNavigationLayout(navigation, '/examples-extended/page')).toBeUndefined()
   })
 
-  it('supports navigation paths prefixed for version previews', () => {
+  it('supports navigation paths prefixed for pull request previews', () => {
     const previewNavigation = [{
       title: 'Examples',
-      path: '/tree/feature/examples',
+      path: '/pull/docs/12/examples',
       page: false,
       layout: 'page',
-      children: [{ title: 'Overview', path: '/tree/feature/examples/overview' }],
+      children: [{ title: 'Overview', path: '/pull/docs/12/examples/overview' }],
     }] as unknown as NavigationItem[]
 
-    expect(findNavigationLayout(previewNavigation, '/tree/feature/examples/overview')).toBe('page')
+    expect(findNavigationLayout(previewNavigation, '/pull/docs/12/examples/overview')).toBe('page')
   })
 
   it('returns undefined without a matching supported layout', () => {
@@ -188,8 +188,8 @@ describe('segmentOf', () => {
   })
 
   it('ignores the version base', () => {
-    expect(segmentOf('/tree/main/syntax/markdown', '/tree/main')).toBe('syntax')
-    expect(segmentOf('/tree/main', '/tree/main')).toBe('')
+    expect(segmentOf('/pull/docs/12/syntax/markdown', '/pull/docs/12')).toBe('syntax')
+    expect(segmentOf('/pull/docs/12', '/pull/docs/12')).toBe('')
   })
 })
 
@@ -225,7 +225,7 @@ describe('isNavGroupActive', () => {
   })
 
   it('respects the version base', () => {
-    expect(isNavGroupActive({ sections: ['syntax'] }, '/tree/main/syntax/markdown', '/tree/main')).toBe(true)
-    expect(isNavGroupActive({ to: '/play' }, '/tree/main/play', '/tree/main')).toBe(true)
+    expect(isNavGroupActive({ sections: ['syntax'] }, '/pull/docs/12/syntax/markdown', '/pull/docs/12')).toBe(true)
+    expect(isNavGroupActive({ to: '/play' }, '/pull/docs/12/play', '/pull/docs/12')).toBe(true)
   })
 })

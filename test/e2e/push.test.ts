@@ -95,8 +95,9 @@ async function push(modified: string[], removed: string[] = []) {
   return [...tags.map((tag) => `invalidate ${tag}`), ...purge.map((url) => `purge ${url}`), ...recorded].sort()
 }
 
-/** The commit search loads, as the browser asks for it. */
-const head = async () => ((await (await fetch(`${baseURL}/__nuxt_content/head/default.json`)).json()) as { ref: string }).ref
+/** The commit search loads: the browser asks for `snapshot/default.json`, which redirects to `at/<sha>/…`. */
+const head = async () =>
+  (await fetch(`${baseURL}/__nuxt_content/snapshot/default.json`, { redirect: 'manual' })).headers.get('location')?.match(/(?:^|\/)at\/([0-9a-f]{40})\//)?.[1]
 const page = async (path: string) => (await fetch(`${baseURL}${path}`, { headers: { accept: 'text/html' } })).text()
 
 /** The search database's documents at `url`, as the worker loads them. */
@@ -108,9 +109,9 @@ async function searchSnapshot(url: string): Promise<string> {
 
 const GLOBALS = ['/llms-full.txt', '/llms.txt', '/rss.xml', '/sitemap.md', '/sitemap.xml'].map((path) => `invalidate content:${path}`)
 const warm = (sha: string) => [`warm /__nuxt_content/at/${sha}/manifest/default.json`, `warm /__nuxt_content/at/${sha}/snapshot/default.json`]
-/** `refresh().urls.purge`: the head search follows, and the handler routes the change touched. */
+/** `refresh().urls.purge`: the redirects search follows to the served commit, and the handler routes the change touched. */
 const purge = (paths: string[], navigation = false) =>
-  ['head.json', 'head/default.json', 'manifest.json', 'manifest/default.json', 'snapshot/default.json', ...(navigation ? ['navigation'] : []), ...paths.map((path) => `get${path}`)].map(
+  ['manifest.json', 'manifest/default.json', 'snapshot/default.json', ...(navigation ? ['navigation'] : []), ...paths.map((path) => `get${path}`)].map(
     (url) => `purge /__nuxt_content/${url}`
   )
 // A page's `_payload.json` carries the page's tag, so only the raw twin needs its own.

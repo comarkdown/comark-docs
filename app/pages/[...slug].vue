@@ -53,7 +53,7 @@ const title = computed(() => fm.value.seo?.title || fm.value.title)
 const description = computed(() => fm.value.seo?.description || fm.value.description)
 
 const site = useSiteConfig()
-// Previews (/tree, /blob) canonicalize to the production URL.
+// Pull request previews canonicalize to the production URL.
 const canonicalUrl = computed(() => joinURL(site.url, content.value.path))
 // The page's markdown twin, so an agent reading the HTML finds it without negotiating again.
 // Previews have no twin of their own, so this follows the canonical to production.

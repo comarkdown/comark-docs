@@ -49,10 +49,8 @@ Vercel's Runtime Cache is regional (see the note on `refCacheDriver()` in `serve
 preview deployment shares one cache. This project runs in one region, so the webhook reaches every server.
 Additional regions would follow within `checkEvery`.
 
-`/tree/:branch`, `/pull/:repo/:number`, and preview authorization decisions use their own pointers in the ref cache,
-with a 600-second TTL. A ref that doesn't resolve is cached too, for 600 seconds, but **only** when the caller
-asks for it (`resolveContentSha(ref, contentDir, { cacheMisses: true })`). The public `/tree/:branch` route
-does, so a nonexistent branch can't be replayed into one GitHub API call per request.
+`/pull/:repo/:number` keeps each pull request's head commit, or its denial, in the ref cache with a 600-second
+TTL, so an unknown or unauthorized PR can't be replayed into one GitHub API call per request.
 
 **On a content push**, `server/api/revalidate.post.ts` calls `content.refresh()`. It asks GitHub for
 the last content commit, stores it, and returns the pages that changed. The webhook then invalidates those pages'
@@ -69,7 +67,7 @@ pushes don't redeploy, so a namespace lasts until the next code change.
 trusting a stale copy for minutes — the webhook invalidation above shows up there once the page re-renders.
 For prod pages, `server/middleware/payload-etag.ts` sets a weak `etag` from the build ID and the commit
 `content.manifest()` reports (`W/"<buildId>-<sha>"`), so a deploy changes the tag even when the content doesn't.
-Revalidation is then a cheap conditional request answered `304` from the edge's ISR entry, not a full re-download. Preview payloads (`/tree/**`, `/blob/**`, `/pull/**`) skip this — they render from
+Revalidation is then a cheap conditional request answered `304` from the edge's ISR entry, not a full re-download. Preview payloads (`/pull/**`) skip this — they render from
 their own pinned instance rather than the prod head, and they're low-traffic and `noindex`, so a
 full re-download on every nav there is an acceptable trade against resolving a second SHA per
 request.

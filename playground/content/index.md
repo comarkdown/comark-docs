@@ -12,7 +12,7 @@ orientation: horizontal
 Docs that ship without a redeploy.
 
 #description
-The first Markdown-driven docs site where content goes live on `git push`. No rebuild, no redeploy. Served at request time through [Comark Content](https://content.comark.dev), cached at the edge, revalidated by a webhook. And every branch or commit is already a live preview.
+The first Markdown-driven docs site where content goes live on `git push`. No rebuild, no redeploy. Served at request time through [Comark Content](https://content.comark.dev), cached at the edge, revalidated by a webhook. And every pull request is already a live preview.
 
 #links
   :::button
@@ -64,10 +64,10 @@ Everything a docs site needs
 
   :::landing-feature-card{icon="i-lucide-git-branch" to="/concepts/versioned-previews"}
   #title
-  Versioned previews
+  Pull request previews
 
   #description
-  Every branch renders at `/tree/branch`, every commit at `/blob/sha` with full navigation and search, skip new deploys.
+  Every pull request renders at `/pull/repo/number` with full navigation and search, skip new deploys.
   :::
 
   :::landing-feature-card{icon="i-lucide-panels-top-left" to="/writing/components"}
@@ -75,7 +75,7 @@ Everything a docs site needs
   Docs UI included
 
   #description
-  Sidebar navigation, search (`⌘K`), table of contents, prev/next links, and a version history panel — built with Nuxt UI.
+  Sidebar navigation, search (`⌘K`), table of contents, and prev/next links — built with Nuxt UI.
   :::
 
   :::landing-feature-card{icon="i-lucide-search" to="/writing/navigation"}
@@ -108,8 +108,8 @@ Everything a docs site needs
 items:
   - label: Do I need to redeploy when content changes?
     content: No. Content is fetched from GitHub at request time and cached. A push to the production branch triggers a webhook that purges the changed pages — they're live within seconds, and the build is skipped entirely.
-  - label: How do I preview a branch or a pull request?
-    content: Any branch renders live at `/tree/branch-name`, any commit at `/blob/sha`, with that version's own navigation and search. An optional GitHub Action posts the links on pull requests.
+  - label: How do I preview a pull request?
+    content: Any pull request renders live at `/pull/repo/number`, with its own navigation and search. An optional GitHub Action posts the links on the pull request.
   - label: Is it slow to parse Markdown on every request?
     content: Pages are parsed once per commit, not per request. Rendered HTML is ISR-cached at the edge and parsed content is cached by commit SHA, so warm pages are served without touching GitHub at all.
   - label: How do I install it?

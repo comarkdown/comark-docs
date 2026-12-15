@@ -61,15 +61,7 @@ useSeoMeta({
 provide('navigation', navTree)
 provide('layout', navigationLayout)
 
-const historyOpen = useVersionHistory()
-
 const { assistant } = useAppConfig()
-
-defineShortcuts({
-  // Disabled `d` for now as it prevents the playground editor to work with the `d` letter
-  // 'd': () => (colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'),
-  'g-h': () => (historyOpen.value = !historyOpen.value),
-})
 </script>
 
 <template>
@@ -105,7 +97,6 @@ defineShortcuts({
 
     <ClientOnly>
       <AppSearch :navigation="navTree" />
-      <LazyVersionHistory />
     </ClientOnly>
   </UApp>
 </template>

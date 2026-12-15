@@ -27,8 +27,8 @@ export function contentCacheDriver(buildId: string): Driver {
 }
 
 /**
- * Shared driver backing `/tree/:branch` pointers and preview authorization decisions (`github.ts`).
- * The branch is mutable, so the TTL is bounded.
+ * Shared driver backing pull request preview decisions (`github.ts`).
+ * A pull request's head moves, so the TTL is bounded.
  *
  * TODO: Vercel Runtime Cache is **regional**, not global (https://vercel.com/docs/caching/runtime-cache):
  * It assumes Functions run in a single region.
@@ -45,14 +45,4 @@ export function refCacheDriver(ttl: number): Driver {
  */
 export function shaCacheStorage(sha: string): Storage {
   return createStorage({ driver: runtimeCacheDriver(`content:sha:${sha}`, IMMUTABLE_TTL) })
-}
-
-/** Short TTL. `branch` is mutable. */
-const BRANCH_TTL = 60
-
-/**
- * Per-branch data that must stay live (commit history).
- */
-export function branchCacheStorage(branch: string): Storage {
-  return createStorage({ driver: runtimeCacheDriver(`content:branch:v1:${encodeURIComponent(branch)}`, BRANCH_TTL) })
 }

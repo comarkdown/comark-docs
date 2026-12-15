@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { baseURL, fetchPath, fetchWithFailure, INTRO_PAGE, NOT_FOUND_SLUG, request, SITE_URL } from './utils'
+import { baseURL, fetchPath, fetchWithFailure, INTRO_PAGE, NOT_FOUND_SLUG, request, servedCommit, SITE_URL } from './utils'
 
 /** Absolute URLs point at the production site: keep the path and query only. */
 function toPath(url: string): string {
@@ -29,7 +29,7 @@ describe('pages', () => {
   // The payload URL carries no build ID, so the tag must: a code-only deploy can change what a payload holds.
   it('tags a payload with the build and the content commit it serves', async () => {
     const { id } = await fetchPath('/_nuxt/builds/latest.json').then((res) => res.json() as Promise<{ id: string }>)
-    const { ref: sha } = await fetchPath('/__nuxt_content/head/default.json').then((res) => res.json() as Promise<{ ref: string }>)
+    const sha = await servedCommit()
     const response = await fetchPath(`${INTRO_PAGE.path}/_payload.json`)
     expect(response.headers.get('etag')).toBe(`W/"${id}-${sha}"`)
   })
@@ -100,26 +100,26 @@ describe('search for agents', () => {
   const ANCHOR = `${SITE_URL}/concepts/versioned-previews#`
 
   it.each([
-    ['GET', '/.well-known/search?q=versioned+previews', {}],
-    ['QUERY with a text body', '/.well-known/search', { method: 'QUERY', body: 'versioned previews' }],
+    ['GET', '/.well-known/search?q=pull+request+previews', {}],
+    ['QUERY with a text body', '/.well-known/search', { method: 'QUERY', body: 'pull request previews' }],
     [
       'QUERY with a JSON body',
       '/.well-known/search',
-      { method: 'QUERY', headers: { 'content-type': 'Application/JSON; charset=utf-8' }, body: '{"q":"versioned previews"}' },
+      { method: 'QUERY', headers: { 'content-type': 'Application/JSON; charset=utf-8' }, body: '{"q":"pull request previews"}' },
     ],
   ])('%s returns ranked sections as markdown', async (_, path, init) => {
     const response = await request(path, init)
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toContain('text/markdown')
     const text = await response.text()
-    expect(text).toMatch(/^# Search results for: "versioned previews"/)
+    expect(text).toMatch(/^# Search results for: "pull request previews"/)
     expect(text).toContain(`URL: ${ANCHOR}`)
   })
 
   it('separates table cells and list items', async () => {
-    const text = await request('/.well-known/search?q=versioned+previews').then((res) => res.text())
-    expect(text).toContain('Mode URL pattern Content Branch /tree/:branch/<page>')
-    expect(text).toContain("this keeps version-history links working). A pull request")
+    const text = await request('/.well-known/search?q=pull+request+previews').then((res) => res.text())
+    expect(text).toContain("URL pattern Content /pull/:repo/:number/<page> The PR's head commit")
+    expect(text).toContain('real pages in search. The raw Markdown mirrors')
   })
 
   it('rejects a missing query, other methods, and oversized bodies', async () => {
