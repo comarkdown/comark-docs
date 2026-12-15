@@ -4,6 +4,8 @@ import { type ContentOptions, comarkContent } from 'comark-content'
 import markdown from 'comark-content/plugins/markdown'
 import yaml from 'comark-content/plugins/yaml'
 import tracingOtel from 'comark-content/plugins/tracing/otel'
+import linkify from 'comark/plugins/linkify'
+import html from 'comark/plugins/html'
 import components from 'comark/plugins/components'
 import attributes from 'comark/plugins/attributes'
 import alert from 'comark/plugins/alert'
@@ -20,8 +22,11 @@ const LISTING_FIELDS = ['title', 'description', 'navigation', 'icon', 'layout']
 // Bump CONTENT_PARSER_VERSION in `server/utils/cache.ts` when these plugins or their options change cached output.
 // The highlighter is the site's choice (`comarkDocs.highlighter`), so it is passed in.
 // comark-content's markdown plugin installs only `frontmatter` from comark-content 0.8, so list the
-// syntax docs pages use: components (`::note`), attributes, GitHub alerts, and task lists.
+// syntax Comark used to install by default: autolinks, raw HTML, components (`::note`), attributes,
+// GitHub alerts, and task lists. Sites on the layer may rely on any of them.
 const comarkPlugins = (highlighter: ComarkPlugin) => [
+  linkify(),
+  html(),
   components(),
   attributes(),
   alert(),
