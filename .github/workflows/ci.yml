@@ -88,3 +88,7 @@ jobs:
         with:
           install: false
       - run: ./scripts/test-consumer.sh .consumer
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # The site's content is on comarkdown/comark's main, which has no branch named after this run's ref.
+          NUXT_DOCS_GITHUB_BRANCH: main
