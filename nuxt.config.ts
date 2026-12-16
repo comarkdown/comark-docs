@@ -48,6 +48,8 @@ export default defineNuxtConfig({
     excludeAppSources: true,
     sources: ['/api/__sitemap__/urls'],
     exclude: ['/pull/**'],
+    // ISR caches it (`modules/config`): the module's own cache answers without reading content, so without cache tags.
+    cacheMaxAgeSeconds: 0,
   },
   // Markdown for agents: content negotiation on every page, `/raw/**`, the `llms.txt` bridge, `sitemap.md`,
   // the api-catalog, the MCP server card and Agent Skills. Every page negotiates, since the content sections
