@@ -128,3 +128,43 @@ export async function resolvePullPreviewSha(number: number): Promise<string> {
   await refStorage.setItem(key, sha, { ttl: PREVIEW_REF_TTL })
   return sha
 }
+
+export interface PullChanges {
+  title: string
+  url: string
+  /** The merge base: the commit the PR's changes apply to, where its removed files still exist. */
+  base: string
+  files: Array<{ path: string; removed: boolean }>
+}
+
+/**
+ * A PR's title, link and changed files at `sha`, the head `resolvePullPreviewSha` authorized.
+ * Keyed by commit, so the file list always matches the content the preview serves.
+ */
+export async function fetchPullChanges(number: number, sha: string): Promise<PullChanges> {
+  const key = `preview:pr-changes:${githubRepo()}:${number}:${sha}`
+  const cached = await refStorage.getItem<PullChanges>(key)
+  if (cached) return cached
+
+  const pull = await $fetch<{ title: string; html_url: string; base: { sha: string } }>(
+    `https://api.github.com/repos/${githubRepo()}/pulls/${number}`,
+    { headers: githubHeaders() }
+  )
+  // Lists up to 300 files, plenty for a docs PR.
+  const comparison = await $fetch<{
+    merge_base_commit: { sha: string }
+    files?: Array<{ filename: string; status: string; previous_filename?: string }>
+  }>(`https://api.github.com/repos/${githubRepo()}/compare/${pull.base.sha}...${sha}`, { headers: githubHeaders() })
+
+  const changes: PullChanges = {
+    title: pull.title,
+    url: pull.html_url,
+    base: comparison.merge_base_commit.sha,
+    files: (comparison.files ?? []).flatMap((file) => [
+      { path: file.filename, removed: file.status === 'removed' },
+      ...(file.status === 'renamed' && file.previous_filename ? [{ path: file.previous_filename, removed: true }] : []),
+    ]),
+  }
+  await refStorage.setItem(key, changes, { ttl: PREVIEW_REF_TTL })
+  return changes
+}
