@@ -5,7 +5,6 @@ import type { ModuleOptions as AgentDiscoveryOptions } from 'nuxt-agent-discover
 import type { ModuleOptions as LlmsOptions } from 'nuxt-llms'
 import type { BuildContent } from '../../shared/types/build-content'
 import { getGitBranch, getGitEnv, getGitRoot, getLocalGitInfo } from '../../utils/git'
-import { contentCheckEvery } from '../../utils/github'
 import { getPackageJsonMetadata, inferSiteURL, resolveContentDir } from './utils'
 
 const logger = useLogger('comark-docs')
@@ -263,7 +262,7 @@ export default defineNuxtModule<ComarkDocsOptions>({
         '/pull/**': { isr, robots: 'noindex, nofollow' },
         // Raw markdown mirrors of every page, for agents.
         '/raw/**': { isr, robots: 'noindex' },
-        // Global content indexes, invalidated by the push webhook on content changes.
+        // Global content indexes, invalidated by the push webhook through the content they read.
         '/llms.txt': { isr },
         '/llms-full.txt': { isr },
         '/sitemap.md': { isr },
@@ -273,12 +272,6 @@ export default defineNuxtModule<ComarkDocsOptions>({
         // Scanned from the app at build time, so they only change on deploy.
         '/.well-known/skills': { isr: true },
         '/.well-known/skills/**': { isr: true },
-        // Production search: `manifest` and `snapshot` redirect to the served commit's artifacts (`at/<ref>`).
-        // The webhook purges the redirects, the TTL bounds a failed delivery like the production commit's own check.
-        '/__nuxt_content/manifest.json': { isr: contentCheckEvery(process.env.VERCEL_ENV) },
-        '/__nuxt_content/manifest/**': { isr: contentCheckEvery(process.env.VERCEL_ENV) },
-        '/__nuxt_content/snapshot/**': { isr: contentCheckEvery(process.env.VERCEL_ENV) },
-        '/__nuxt_content/at/**': { isr: true }, // Immutable since SHA-pinned
         '/api/code-explorer/**': { isr },
       }
 

@@ -16,9 +16,6 @@ if (!existsSync(join(outputDir, 'config.json'))) {
 /** `comarkDocs.isr` default in `modules/config/`, in seconds. */
 const TTL = 300
 
-/** The production commit's `checkEvery` outside `VERCEL_ENV=production`, in seconds (`server/content.ts`). */
-const CHECK_EVERY = 600
-
 /** Vercel's hard limit is 250 MB, the budget catches a dependency bundling far more than it needs. */
 const MAX_FUNCTION_MB = 100
 
@@ -106,12 +103,9 @@ describe('ISR', () => {
     ['/rss.xml', TTL],
     ['/openapi.json', TTL],
     ['/.well-known/skills/index.json', false],
-    // Search follows the redirect to the production commit's artifacts, which the webhook purges.
+    // Nuxt Content's Vercel preset: search follows a redirect to the production commit's artifacts.
     [`/__nuxt_content/at/${SHA}/manifest/default.json`, false],
     [`/__nuxt_content/at/${SHA}/snapshot/default.json`, false],
-    ['/__nuxt_content/manifest.json', CHECK_EVERY],
-    ['/__nuxt_content/manifest/default.json', CHECK_EVERY],
-    ['/__nuxt_content/snapshot/default.json', CHECK_EVERY],
     ['/api/code-explorer/comarkdown/comark-docs/README.md.json', TTL],
   ])('%s is cached with an expiration of %s', (path, expiration) => {
     expect(resolveFunction(path)?.expiration).toBe(expiration)
@@ -123,6 +117,9 @@ describe('ISR', () => {
     '/api/assistant',
     '/api/content/pull/comark-docs/1/snapshot/default.json',
     '/__nuxt_content/navigation',
+    // The redirect to the served commit moves on every push.
+    '/__nuxt_content/manifest.json',
+    '/__nuxt_content/snapshot/default.json',
     '/mcp',
     `/blob/${SHA}/getting-started/introduction`,
   ])('%s is not cached', (path) => {

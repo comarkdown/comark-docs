@@ -15,11 +15,8 @@ minimumReleaseAgeExclude:
   - comark-content
 
 overrides:
-  # Nuxt Content v4 isn't on npm yet: nuxt/content#3961 (search follows the served commit).
-  '@nuxt/content': https://pkg.pr.new/@nuxt/content@47aa3c7
-  # Repeated from @nuxt/content, since pnpm does not apply a dependency's overrides.
-  # comark-content main at 83775ab (#200, versioned snapshots for a followed branch), until it's released.
-  comark-content: https://pkg.pr.new/comark-content@83775ab
+  # Nuxt Content v4 isn't on npm yet: nuxt/content#3972 (node and vercel presets, on #3961).
+  '@nuxt/content': https://pkg.pr.new/@nuxt/content@bddc45c
 
-# The overrides above are pkg.pr.new tarballs.
+# The override above is a pkg.pr.new tarball.
 blockExoticSubdeps: false

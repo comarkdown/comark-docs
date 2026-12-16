@@ -53,9 +53,9 @@ Additional regions would follow within `checkEvery`.
 TTL, so an unknown or unauthorized PR can't be replayed into one GitHub API call per request.
 
 **On a content push**, `server/api/revalidate.post.ts` calls `content.refresh()`. It asks GitHub for
-the last content commit, stores it, and returns the pages that changed. The webhook then invalidates those pages'
-cache tags (`server/plugins/cache-tags.ts`), and every page's when the navigation changed. The next request for an
-invalidated page is served stale while it re-renders in the background. If the webhook fails, production follows within one hour.
+the last content commit, stores it, and returns the cache tags to invalidate and the URLs to warm. On Vercel, Nuxt
+Content's preset tags each response with what it read, so the webhook invalidates those tags, then requests the changed
+pages, their payloads and the new search index in the background. If the webhook fails, production follows within one hour.
 
 Parsed manifests and bodies live under a namespace named after Nuxt's build ID. Vercel Runtime Cache
 persists across deployments within an environment, so each build gets its own: a new build may parse

@@ -10,7 +10,6 @@ import security from 'comark/plugins/security'
 import toc from 'comark/plugins/toc'
 import { github } from 'forges/github'
 import highlighter from '#comark-docs/highlighter'
-import { contentCheckEvery } from '../utils/github'
 import { contentCacheDriver } from './utils/cache'
 import { gitLocalSource } from './utils/local'
 import { contentTracer } from './utils/tracer'
@@ -38,8 +37,8 @@ export const content = createNuxtContent({
         repo: `${env.NUXT_DOCS_GITHUB_OWNER || build.owner || env.VERCEL_GIT_REPO_OWNER}/${env.NUXT_DOCS_GITHUB_REPO || build.repo || env.VERCEL_GIT_REPO_SLUG}`,
         path: contentDir,
         // Serves the last commit that touched the content directory, so a code-only push moves nothing.
-        // The webhook moves production at once, `checkEvery` bounds recovery when a delivery fails.
-        ref: lastCommit(branch, { checkEvery: contentCheckEvery(env.VERCEL_ENV) }),
+        // The webhook moves production at once, `checkEvery` (seconds) bounds recovery when a delivery fails.
+        ref: lastCommit(branch, { checkEvery: (env.VERCEL_ENV === 'production' ? 60 : 10) * 60 }),
       }),
   plugins: [
     markdown({

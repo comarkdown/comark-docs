@@ -85,14 +85,14 @@ async function push(modified: string[], removed: string[] = []) {
     },
   })
   expect(response.status, await response.clone().text()).toBe(200)
-  const { tags = [], purge = [] } = (await response.json()) as { tags?: string[]; purge?: string[] }
+  const { invalidated = [] } = (await response.json()) as { invalidated?: string[] }
   // The warm runs after the response: wait until no request arrived for a second.
   let seen = -1
   while (seen !== recorded.length) {
     seen = recorded.length
     await new Promise((resolve) => setTimeout(resolve, 1000))
   }
-  return [...tags.map((tag) => `invalidate ${tag}`), ...purge.map((url) => `purge ${url}`), ...recorded].sort()
+  return [...invalidated.map((tag) => `invalidate ${tag}`), ...recorded].sort()
 }
 
 /** The commit search loads: the browser asks for `snapshot/default.json`, which redirects to `at/<sha>/…`. */
@@ -107,15 +107,13 @@ async function searchSnapshot(url: string): Promise<string> {
   return JSON.stringify(await readArtifact(await response.json()))
 }
 
-const GLOBALS = ['/llms-full.txt', '/llms.txt', '/rss.xml', '/sitemap.md', '/sitemap.xml'].map((path) => `invalidate content:${path}`)
+/** `refresh().urls.warm` on the node preset: the new commit's search artifacts. */
 const warm = (sha: string) => [`warm /__nuxt_content/at/${sha}/manifest/default.json`, `warm /__nuxt_content/at/${sha}/snapshot/default.json`]
-/** `refresh().urls.purge`: the redirects search follows to the served commit, and the handler routes the change touched. */
-const purge = (paths: string[], navigation = false) =>
-  ['manifest.json', 'manifest/default.json', 'snapshot/default.json', ...(navigation ? ['navigation'] : []), ...paths.map((path) => `get${path}`)].map(
-    (url) => `purge /__nuxt_content/${url}`
+/** `refresh().tags`, which Nuxt Content's Vercel preset tags each response with when it reads them. */
+const invalidate = (paths: string[], navigation = false) =>
+  [...paths.map((path) => `content:path:${path}`), 'content:query', 'content:search', ...(navigation ? ['content:list', 'content:navigation'] : [])].map(
+    (tag) => `invalidate ${tag}`
   )
-// A page's `_payload.json` carries the page's tag, so only the raw twin needs its own.
-const pageInvalidations = (path: string) => [`invalidate content:${path}`, `invalidate content:/raw${path === '/' ? '/index' : path}.md`]
 
 beforeAll(async () => {
   recorder = createServer((req, res) => {
@@ -179,14 +177,12 @@ describe('a push to the production branch', () => {
     expect(await page('/getting-started/configuration')).not.toContain('Pushed without a build.')
   })
 
-  it('moves to a commit changing one page, and invalidates that page and the global indexes', async () => {
+  it('moves to a commit changing one page, and invalidates what read it', async () => {
     const second = commit('edit configuration', (files) => {
       files[CONFIGURATION] += '\nPushed without a build.\n'
     })
 
-    expect(await push([CONFIGURATION])).toEqual(
-      [...pageInvalidations('/getting-started/configuration'), ...GLOBALS, ...purge(['/getting-started/configuration']), ...warm(second)].sort()
-    )
+    expect(await push([CONFIGURATION])).toEqual([...invalidate(['/getting-started/configuration']), ...warm(second)].sort())
     expect(await head()).toBe(second)
     expect(await page('/getting-started/configuration')).toContain('Pushed without a build.')
   })
@@ -206,8 +202,8 @@ describe('a push to the production branch', () => {
       files[INSTALLATION] = files[INSTALLATION]!.replace(/^title: .*$/m, 'title: Setting up')
     })
 
-    // Every page, payload, raw twin and index carries `content`.
-    expect(await push([INSTALLATION])).toEqual(['invalidate content', ...purge(['/getting-started/installation'], true), ...warm(third)].sort())
+    // Every page renders the navigation.
+    expect(await push([INSTALLATION])).toEqual([...invalidate(['/getting-started/installation'], true), ...warm(third)].sort())
     expect(await head()).toBe(third)
     expect(await page('/getting-started/configuration')).toContain('Setting up')
   })
@@ -217,8 +213,8 @@ describe('a push to the production branch', () => {
       delete files['playground/content/pages/test.md']
     })
 
-    // Removing a page changes the navigation, and the shared tag covers the removed page too.
-    expect(await push([], ['playground/content/pages/test.md'])).toEqual(['invalidate content', ...purge(['/pages/test'], true), ...warm(fourth)].sort())
+    // Removing a page changes the navigation.
+    expect(await push([], ['playground/content/pages/test.md'])).toEqual([...invalidate(['/pages/test'], true), ...warm(fourth)].sort())
     const response = await fetch(`${baseURL}/pages/test`, { headers: { accept: 'text/html' } })
     expect(response.status).toBe(404)
   })
