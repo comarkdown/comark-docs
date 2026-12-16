@@ -15,8 +15,8 @@ minimumReleaseAgeExclude:
   - comark-content
 
 overrides:
-  # Nuxt Content v4 isn't on npm yet: nuxt/content#3972 (node and vercel presets, on #3961).
-  '@nuxt/content': https://pkg.pr.new/@nuxt/content@bddc45c
+  # Pin nuxt/content's v4 branch until it ships on npm.
+  '@nuxt/content': https://pkg.pr.new/@nuxt/content@de3a47a
 
 # The override above is a pkg.pr.new tarball.
 blockExoticSubdeps: false
