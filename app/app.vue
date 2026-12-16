@@ -72,6 +72,8 @@ const { assistant } = useAppConfig()
 
     <div class="flex">
       <div class="flex-1 min-w-0">
+        <LazyPullPreviewBanner v-if="content.mode === 'pull'" />
+
         <AppHeader />
 
         <UMain>

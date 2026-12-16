@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { resolvePullPreviewSha } from '../server/utils/github'
+import { fetchPullChanges, resolvePullPreviewSha } from '../server/utils/github'
 
 /**
  * GitHub shares git objects across the fork network, so any fork's PR could render on this domain.
@@ -14,7 +14,9 @@ const REPO = 'comarkdown/comark-docs'
 
 interface MockRoutes {
   /** `pulls/:number` result. */
-  pull?: { number: number; head?: { sha?: string; repo?: { full_name?: string } | null }; labels?: Array<{ name?: string }> } | Error
+  pull?: { number: number; title?: string; html_url?: string; base?: { sha: string }; head?: { sha?: string; repo?: { full_name?: string } | null }; labels?: Array<{ name?: string }> } | Error
+  /** `compare/:base...:head` result. */
+  compare?: { merge_base_commit: { sha: string }; files: Array<{ filename: string; status: string; previous_filename?: string }> }
 }
 
 function notFound(): Error {
@@ -31,6 +33,7 @@ function stubGitHub(routes: MockRoutes) {
       if (result === undefined) throw new Error(`Unmocked GitHub call: ${url}`)
       return result
     }
+    if (url.includes(`/repos/${REPO}/compare/`)) return respond(routes.compare)
     if (url.includes(`/repos/${REPO}/pulls/`)) return respond(routes.pull)
     throw new Error(`Unmocked GitHub call: ${url}`)
   })
@@ -79,5 +82,42 @@ describe('resolvePullPreviewSha', () => {
     const number = prNumber++
     stubGitHub({ pull: notFound() })
     await expect(resolvePullPreviewSha(number)).rejects.toMatchObject({ status: 404 })
+  })
+})
+
+describe('fetchPullChanges', () => {
+  it('reads the files of the authorized commit against the merge base, a rename counting as a removal and an addition', async () => {
+    const fetch = stubGitHub({
+      pull: { number: 9000, title: 'docs: rework intro', html_url: `https://github.com/${REPO}/pull/9000`, base: { sha: 'base1' } },
+      compare: {
+        merge_base_commit: { sha: 'merge1' },
+        files: [
+          { filename: 'content/new.md', status: 'added' },
+          { filename: 'content/index.md', status: 'modified' },
+          { filename: 'content/old.md', status: 'removed' },
+          { filename: 'content/moved.md', status: 'renamed', previous_filename: 'content/before.md' },
+        ],
+      },
+    })
+    const expected = {
+      title: 'docs: rework intro',
+      url: `https://github.com/${REPO}/pull/9000`,
+      base: 'merge1',
+      files: [
+        { path: 'content/new.md', removed: false },
+        { path: 'content/index.md', removed: false },
+        { path: 'content/old.md', removed: true },
+        { path: 'content/moved.md', removed: false },
+        { path: 'content/before.md', removed: true },
+      ],
+    }
+    await expect(fetchPullChanges(9000, 'head1')).resolves.toEqual(expected)
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/compare/base1...head1'), expect.anything())
+
+    // Cached per commit: the banner loads on every preview page, and a push moves the head.
+    await fetchPullChanges(9000, 'head1')
+    expect(fetch).toHaveBeenCalledTimes(2)
+    await fetchPullChanges(9000, 'head2')
+    expect(fetch).toHaveBeenCalledTimes(4)
   })
 })
