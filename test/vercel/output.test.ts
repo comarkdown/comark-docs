@@ -95,10 +95,7 @@ describe('ISR', () => {
     ['/getting-started', TTL],
     ['/getting-started/introduction', TTL],
     ['/getting-started/introduction/_payload.json', TTL],
-    ['/tree/main/getting-started/introduction', TTL],
-    ['/pr/1/getting-started/introduction', TTL],
-    [`/blob/${SHA}/getting-started/introduction`, false],
-    [`/blob/${SHA}/getting-started/introduction/_payload.json`, false],
+    ['/pull/comark-docs/1/getting-started/introduction', TTL],
     ['/raw/getting-started/introduction.md', TTL],
     ['/llms.txt', TTL],
     ['/llms-full.txt', TTL],
@@ -106,19 +103,37 @@ describe('ISR', () => {
     ['/rss.xml', TTL],
     ['/openapi.json', TTL],
     ['/.well-known/skills/index.json', false],
-    [`/api/content/blob/${SHA}/manifest.json`, false],
-    [`/api/content/blob/${SHA}/snapshot/default.json`, false],
+    // Nuxt Content's Vercel preset: search follows a redirect to the production commit's artifacts.
+    [`/__nuxt_content/at/${SHA}/manifest/default.json`, false],
+    [`/__nuxt_content/at/${SHA}/snapshot/default.json`, false],
     ['/api/code-explorer/comarkdown/comark-docs/README.md.json', TTL],
   ])('%s is cached with an expiration of %s', (path, expiration) => {
     expect(resolveFunction(path)?.expiration).toBe(expiration)
   })
 
   // Answers that must reflect the request: the webhook, the assistant stream, MCP, and the content at the commit served.
-  it.each(['/api/revalidate', '/api/assistant', '/api/content/head', '/__nuxt_content/navigation', '/mcp'])('%s is not cached', (path) => {
+  it.each([
+    '/api/revalidate',
+    '/api/assistant',
+    '/api/content/pull/comark-docs/1/snapshot/default.json',
+    '/__nuxt_content/navigation',
+    // The redirect to the served commit moves on every push.
+    '/__nuxt_content/manifest.json',
+    '/__nuxt_content/snapshot/default.json',
+    '/mcp',
+    `/blob/${SHA}/getting-started/introduction`,
+  ])('%s is not cached', (path) => {
     const resolved = resolveFunction(path)
     expect(resolved?.dest).toBeDefined()
     expect(resolved?.expiration).toBeUndefined()
   })
+})
+
+// An unversioned file from the build would shadow the redirect to the commit the server serves.
+it('publishes the build commit only under at/<sha>', () => {
+  const published = readdirSync(join(outputDir, 'static/__nuxt_content'))
+  expect(published).toEqual(['at'])
+  expect(readdirSync(join(outputDir, 'static/__nuxt_content/at'))).toEqual([expect.stringMatching(/^[0-9a-f]{40}$/)])
 })
 
 describe('server function', () => {

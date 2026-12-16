@@ -11,9 +11,8 @@ function repoRoot(): string {
 const MAX_BUFFER = 64 * 1024 * 1024
 
 /**
- * Resolve a preview ref to a commit without a local checkout: in dev `/tree/:branch` usually names a
- * branch that exists only on origin, where bare `git show <branch>:file` fails. The final bare-ref
- * candidate is what makes a `/blob/:sha` commit SHA work.
+ * Resolve a ref to a commit in the local repository: a local or `origin` branch, or else the ref itself,
+ * such as the head commit of a `/pull/:repo/:number` preview.
  *
  * `--end-of-options` is load-bearing — a ref beginning with `-` would otherwise parse as an option,
  * and `git show` accepts diff options including `--output=<file>`. Don't swap it for `--`:
@@ -96,18 +95,5 @@ export async function gitLocalFileHistory(repoPath: string, limit = 5, rev = 'HE
   } catch (error) {
     console.error(`[history] git log failed for ${rev}:${repoPath}`, error)
     return []
-  }
-}
-
-/** The repo's default branch name, dev-only (mirrors `defaultBranchRef` from the GitHub API). */
-export async function gitLocalDefaultBranch(): Promise<string> {
-  try {
-    const { stdout } = await exec('git', ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], {
-      cwd: repoRoot(),
-      maxBuffer: MAX_BUFFER,
-    })
-    return stdout.trim().replace(/^origin\//, '') || 'main'
-  } catch {
-    return 'main'
   }
 }

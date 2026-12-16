@@ -76,7 +76,7 @@ describe('mcp', () => {
   })
 
   it('search-docs returns matching sections with their anchor', async () => {
-    const { text } = await callTool('search-docs', { query: 'versioned previews' })
+    const { text } = await callTool('search-docs', { query: 'pull request previews' })
     expect(text).toContain('/concepts/versioned-previews#')
   })
 })

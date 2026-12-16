@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { readArtifact } from 'comark-content'
 
 // The built playground on a GitHub answered by `test/fixtures/github-mock.mjs`: a push is a new commit in its state file.
 const root = fileURLToPath(new URL('../..', import.meta.url))
@@ -17,7 +18,8 @@ const SECRET = 'push-test-secret'
 const CONFIGURATION = 'playground/content/1.getting-started/3.configuration.md'
 const INSTALLATION = 'playground/content/1.getting-started/2.installation.md'
 
-interface Commit { sha: string; message: string; files: Record<string, string> }
+interface Commit { sha: string; message: string; files: Record<string, string>; pull?: number }
+interface Pull { number: number; sha: string; fork?: boolean; labels?: string[] }
 
 function readTree(dir: string): Record<string, string> {
   const files: Record<string, string> = {}
@@ -32,13 +34,16 @@ function readTree(dir: string): Record<string, string> {
 const stateDir = mkdtempSync(join(tmpdir(), 'comark-docs-push-'))
 const statePath = join(stateDir, 'state.json')
 const commits: Commit[] = []
+const pulls: Pull[] = []
 
-function commit(message: string, change: (files: Record<string, string>) => void): string {
-  const files = { ...commits.at(-1)?.files }
+/** A commit on `main`, or the head of pull request `pull` on top of it. */
+function commit(message: string, change: (files: Record<string, string>) => void, pull?: Omit<Pull, 'sha'>): string {
+  const files = { ...commits.findLast((commit) => !commit.pull)?.files }
   change(files)
   const sha = createHmac('sha1', 'mock').update(`${commits.length}:${message}`).digest('hex')
-  commits.push({ sha, message, files })
-  writeFileSync(statePath, JSON.stringify({ repo: REPO, branch: 'main', commits }))
+  commits.push({ sha, message, files, pull: pull?.number })
+  if (pull) pulls.push({ ...pull, sha })
+  writeFileSync(statePath, JSON.stringify({ repo: REPO, branch: 'main', commits, pulls }))
   return sha
 }
 
@@ -80,64 +85,76 @@ async function push(modified: string[], removed: string[] = []) {
     },
   })
   expect(response.status, await response.clone().text()).toBe(200)
-  const { tags = [] } = (await response.json()) as { tags?: string[] }
+  const { invalidated = [] } = (await response.json()) as { invalidated?: string[] }
   // The warm runs after the response: wait until no request arrived for a second.
   let seen = -1
   while (seen !== recorded.length) {
     seen = recorded.length
     await new Promise((resolve) => setTimeout(resolve, 1000))
   }
-  return [...tags.map((tag) => `invalidate ${tag}`), ...recorded].sort()
+  return [...invalidated.map((tag) => `invalidate ${tag}`), ...recorded].sort()
 }
 
-const head = async () => ((await (await fetch(`${baseURL}/api/content/head`)).json()) as { sha: string }).sha
+/** The commit search loads: the browser asks for `snapshot/default.json`, which redirects to `at/<sha>/…`. */
+const head = async () =>
+  (await fetch(`${baseURL}/__nuxt_content/snapshot/default.json`, { redirect: 'manual' })).headers.get('location')?.match(/(?:^|\/)at\/([0-9a-f]{40})\//)?.[1]
 const page = async (path: string) => (await fetch(`${baseURL}${path}`, { headers: { accept: 'text/html' } })).text()
 
-const GLOBALS = ['/llms-full.txt', '/llms.txt', '/rss.xml', '/sitemap.md', '/sitemap.xml'].map((path) => `invalidate content:${path}`)
-const warm = (sha: string) => [`warm /api/content/blob/${sha}/manifest.json`, `warm /api/content/blob/${sha}/snapshot/default.json`]
-// A page's `_payload.json` carries the page's tag, so only the raw twin needs its own.
-const pageInvalidations = (path: string) => [`invalidate content:${path}`, `invalidate content:/raw${path === '/' ? '/index' : path}.md`]
+/** The search database's documents at `url`, as the worker loads them. */
+async function searchSnapshot(url: string): Promise<string> {
+  const response = await fetch(`${baseURL}${url}`)
+  expect(response.status, url).toBe(200)
+  return JSON.stringify(await readArtifact(await response.json()))
+}
+
+/** `refresh().urls.warm` on the node preset: the new commit's search artifacts. */
+const warm = (sha: string) => [`warm /__nuxt_content/at/${sha}/manifest/default.json`, `warm /__nuxt_content/at/${sha}/snapshot/default.json`]
+/** `refresh().tags`, which Nuxt Content's Vercel preset tags each response with when it reads them. */
+const invalidate = (paths: string[], navigation = false) =>
+  [...paths.map((path) => `content:path:${path}`), 'content:query', 'content:search', ...(navigation ? ['content:list', 'content:navigation'] : [])].map(
+    (tag) => `invalidate ${tag}`
+  )
+
+beforeAll(async () => {
+  recorder = createServer((req, res) => {
+    recorded.push(`warm ${req.url}`)
+    res.setHeader('content-type', 'application/json')
+    res.end('{}')
+  })
+  recorderHost = `127.0.0.1:${await listen(recorder)}`
+
+  const port = await freePort()
+  baseURL = `http://127.0.0.1:${port}`
+  const { VERCEL_GIT_COMMIT_REF: _ref, ...env } = process.env
+  server = spawn(process.execPath, ['--import', mock, entry], {
+    env: {
+      ...env,
+      NUXT_APP_SECRET: randomBytes(32).toString('base64'),
+      GITHUB_MOCK_STATE: statePath,
+      GITHUB_TOKEN: 'mock-token',
+      NUXT_DOCS_GITHUB_BRANCH: 'main',
+      NUXT_DOCS_WEBHOOK_SECRET: SECRET,
+      VERCEL_ENV: 'production',
+      HOST: '127.0.0.1',
+      PORT: String(port),
+    },
+    stdio: ['ignore', 'inherit', 'inherit'],
+  })
+  const deadline = Date.now() + 30_000
+  while (!(await fetch(`${baseURL}/robots.txt`).catch(() => undefined))) {
+    if (Date.now() > deadline || server.exitCode !== null) throw new Error('The playground server did not start')
+    await new Promise((resolve) => setTimeout(resolve, 200))
+  }
+})
+
+afterAll(() => {
+  server?.kill()
+  recorder?.close()
+})
+
+const first = commit('initial', (files) => Object.assign(files, readTree(join(root, 'playground/content')), { 'README.md': '# Docs' }))
 
 describe('a push to the production branch', () => {
-  const first = commit('initial', (files) => Object.assign(files, readTree(join(root, 'playground/content')), { 'README.md': '# Docs' }))
-
-  beforeAll(async () => {
-    recorder = createServer((req, res) => {
-      recorded.push(`warm ${req.url}`)
-      res.setHeader('content-type', 'application/json')
-      res.end('{}')
-    })
-    recorderHost = `127.0.0.1:${await listen(recorder)}`
-
-    const port = await freePort()
-    baseURL = `http://127.0.0.1:${port}`
-    const { VERCEL_GIT_COMMIT_REF: _ref, ...env } = process.env
-    server = spawn(process.execPath, ['--import', mock, entry], {
-      env: {
-        ...env,
-        NUXT_APP_SECRET: randomBytes(32).toString('base64'),
-        GITHUB_MOCK_STATE: statePath,
-        GITHUB_TOKEN: 'mock-token',
-        NUXT_DOCS_GITHUB_BRANCH: 'main',
-        NUXT_DOCS_WEBHOOK_SECRET: SECRET,
-        VERCEL_ENV: 'production',
-        HOST: '127.0.0.1',
-        PORT: String(port),
-      },
-      stdio: ['ignore', 'inherit', 'inherit'],
-    })
-    const deadline = Date.now() + 30_000
-    while (!(await fetch(`${baseURL}/robots.txt`).catch(() => undefined))) {
-      if (Date.now() > deadline || server.exitCode !== null) throw new Error('The playground server did not start')
-      await new Promise((resolve) => setTimeout(resolve, 200))
-    }
-  })
-
-  afterAll(() => {
-    server?.kill()
-    recorder?.close()
-  })
-
   it('refuses a push signed with another secret, and invalidates nothing', async () => {
     recorded.length = 0
     const body = JSON.stringify({ ref: 'refs/heads/main', repository: { full_name: REPO }, commits: [] })
@@ -160,16 +177,24 @@ describe('a push to the production branch', () => {
     expect(await page('/getting-started/configuration')).not.toContain('Pushed without a build.')
   })
 
-  it('moves to a commit changing one page, and invalidates that page and the global indexes', async () => {
+  it('moves to a commit changing one page, and invalidates what read it', async () => {
     const second = commit('edit configuration', (files) => {
       files[CONFIGURATION] += '\nPushed without a build.\n'
     })
 
-    expect(await push([CONFIGURATION])).toEqual([...pageInvalidations('/getting-started/configuration'), ...GLOBALS, ...warm(second)].sort())
+    expect(await push([CONFIGURATION])).toEqual([...invalidate(['/getting-started/configuration']), ...warm(second)].sort())
     expect(await head()).toBe(second)
     expect(await page('/getting-started/configuration')).toContain('Pushed without a build.')
-    // Production search loads the new commit's index, which needs no pull request access on the token.
-    expect((await fetch(`${baseURL}/api/content/blob/${second}/manifest.json`)).status).toBe(200)
+  })
+
+  it('moves search to the new commit', async () => {
+    const second = await head()
+    expect(await searchSnapshot(`/__nuxt_content/at/${second}/snapshot/default.json`)).toContain('Pushed without a build.')
+
+    // A browser that read the head before the push is sent to the commit served now.
+    const stale = await fetch(`${baseURL}/__nuxt_content/at/${first}/snapshot/default.json`, { redirect: 'manual' })
+    expect(stale.status).toBe(302)
+    expect(new URL(stale.headers.get('location')!, stale.url).pathname).toBe(`/__nuxt_content/at/${second}/snapshot/default.json`)
   })
 
   it('invalidates every page when a title changes', async () => {
@@ -177,8 +202,8 @@ describe('a push to the production branch', () => {
       files[INSTALLATION] = files[INSTALLATION]!.replace(/^title: .*$/m, 'title: Setting up')
     })
 
-    // Every page, payload, raw twin and index carries `content`.
-    expect(await push([INSTALLATION])).toEqual(['invalidate content', ...warm(third)].sort())
+    // Every page renders the navigation.
+    expect(await push([INSTALLATION])).toEqual([...invalidate(['/getting-started/installation'], true), ...warm(third)].sort())
     expect(await head()).toBe(third)
     expect(await page('/getting-started/configuration')).toContain('Setting up')
   })
@@ -188,8 +213,8 @@ describe('a push to the production branch', () => {
       delete files['playground/content/pages/test.md']
     })
 
-    // Removing a page changes the navigation, and the shared tag covers the removed page too.
-    expect(await push([], ['playground/content/pages/test.md'])).toEqual(['invalidate content', ...warm(fourth)].sort())
+    // Removing a page changes the navigation.
+    expect(await push([], ['playground/content/pages/test.md'])).toEqual([...invalidate(['/pages/test'], true), ...warm(fourth)].sort())
     const response = await fetch(`${baseURL}/pages/test`, { headers: { accept: 'text/html' } })
     expect(response.status).toBe(404)
   })
@@ -202,5 +227,42 @@ describe('a push to the production branch', () => {
 
     expect(await push(['README.md'])).toEqual([])
     expect(await head()).toBe(served)
+  })
+})
+
+describe('a pull request preview', () => {
+  const PROPOSED = 'Proposed in a pull request.'
+  const propose = (files: Record<string, string>) => {
+    files[CONFIGURATION] += `\n${PROPOSED}\n`
+  }
+  const sameRepo = commit('same-repo pull request', propose, { number: 7 })
+  commit('fork pull request', propose, { number: 8, fork: true })
+  const labelled = commit('labelled fork pull request', propose, { number: 9, fork: true, labels: ['preview:enabled'] })
+
+  it.each([7, 9])('renders the head of #%i under /pull/:repo/:number, kept out of search engines', async (number) => {
+    const response = await fetch(`${baseURL}/pull/comark-docs/${number}/getting-started/configuration`, { headers: { accept: 'text/html' } })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow')
+    expect(await response.text()).toContain(PROPOSED)
+  })
+
+  it.each([
+    [7, sameRepo],
+    [9, labelled],
+  ])('searches the head of #%i through its preview endpoint', async (number, sha) => {
+    const snapshot = await searchSnapshot(`/api/content/pull/comark-docs/${number}/snapshot/default.json`)
+    expect(snapshot).toContain(sha)
+    expect(snapshot).toContain(PROPOSED)
+  })
+
+  // Same-repo pull requests and fork pull requests labelled `preview:enabled` only.
+  it.each([
+    '/pull/comark-docs/8/getting-started/configuration',
+    '/pull/comark-docs/404/getting-started/configuration',
+    '/pull/nuxt/7/getting-started/configuration',
+    '/api/content/pull/comark-docs/8/snapshot/default.json',
+    '/api/content/pull/nuxt/7/manifest.json',
+  ])('%s returns a 404', async (path) => {
+    expect((await fetch(`${baseURL}${path}`, { headers: { accept: 'text/html' } })).status).toBe(404)
   })
 })

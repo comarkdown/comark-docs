@@ -15,11 +15,8 @@ minimumReleaseAgeExclude:
   - comark-content
 
 overrides:
-  # Nuxt Content v4 isn't on npm yet: nuxt/content#3956 (content that follows a branch).
-  '@nuxt/content': https://pkg.pr.new/@nuxt/content@3622fee
-  # Repeated from @nuxt/content, since pnpm does not apply a dependency's overrides.
-  # comark-content main with #191 (`forge()` follows a branch), until it's released.
-  comark-content: https://pkg.pr.new/comark-content@1f3ff27
+  # Pin nuxt/content's v4 branch until it ships on npm.
+  '@nuxt/content': https://pkg.pr.new/@nuxt/content@de3a47a
 
-# The overrides above are pkg.pr.new tarballs.
+# The override above is a pkg.pr.new tarball.
 blockExoticSubdeps: false

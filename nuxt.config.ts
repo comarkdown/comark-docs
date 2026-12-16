@@ -47,7 +47,7 @@ export default defineNuxtConfig({
     // Content is the source of truth: the app sources would only add the static Vue pages.
     excludeAppSources: true,
     sources: ['/api/__sitemap__/urls'],
-    exclude: ['/tree/**', '/blob/**', '/pr/**'],
+    exclude: ['/pull/**'],
   },
   // Markdown for agents: content negotiation on every page, `/raw/**`, the `llms.txt` bridge, `sitemap.md`,
   // the api-catalog, the MCP server card and Agent Skills. Every page negotiates, since the content sections
@@ -55,9 +55,9 @@ export default defineNuxtConfig({
   agentDiscovery: {
     // comark sites build their own content instance, so the adapter is a file rather than auto-detected.
     source: resolve('./server/utils/agent-source.ts'),
-    // Versioned previews serve HTML only. Layer and app `.vue` pages (`/logos` here) are excluded
+    // Pull request previews serve HTML only. Layer and app `.vue` pages (`/logos` here) are excluded
     // automatically from the page routes, see modules/config.ts.
-    excludePrefixes: { extend: ['/tree/', '/blob/', '/pr/'] },
+    excludePrefixes: { extend: ['/pull/'] },
     discovery: {
       // `server/routes/openapi.json.get.ts`, the one document the module cannot know about.
       links: [

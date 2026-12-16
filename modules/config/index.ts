@@ -258,14 +258,11 @@ export default defineNuxtModule<ComarkDocsOptions>({
         '/': { isr },
         // Layer-owned page (not derived from content/); still SSRs the content navigation shell.
         '/logos': { isr },
-        // Previews are served live (SSR) off Runtime Cache; `/blob/**` is immutable commit HTML.
-        // `/pr/**` follows the PR's head like `/tree/**` follows a branch, so it shares the short TTL.
-        '/tree/**': { isr, robots: 'noindex, nofollow' },
-        '/blob/**': { isr: true, robots: 'noindex, nofollow' }, // Immutable since SHA-pinned
-        '/pr/**': { isr, robots: 'noindex, nofollow' },
+        // Pull request previews follow the PR's head, rendered off Runtime Cache.
+        '/pull/**': { isr, robots: 'noindex, nofollow' },
         // Raw markdown mirrors of every page, for agents.
         '/raw/**': { isr, robots: 'noindex' },
-        // Global content indexes, invalidated by the push webhook on content changes.
+        // Global content indexes, invalidated by the push webhook through the content they read.
         '/llms.txt': { isr },
         '/llms-full.txt': { isr },
         '/sitemap.md': { isr },
@@ -275,9 +272,6 @@ export default defineNuxtModule<ComarkDocsOptions>({
         // Scanned from the app at build time, so they only change on deploy.
         '/.well-known/skills': { isr: true },
         '/.well-known/skills/**': { isr: true },
-        // Per-commit artifacts hydrating the client-side search database.
-        '/api/content/blob/*/manifest.json': { isr: true }, // Immutable since SHA-pinned
-        '/api/content/blob/*/snapshot/*': { isr: true }, // Immutable since SHA-pinned
         '/api/code-explorer/**': { isr },
       }
 

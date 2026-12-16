@@ -4,8 +4,10 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
 /**
- * @typedef {{ sha: string, message: string, files: Record<string, string> }} MockCommit
- * @typedef {{ repo: string, branch: string, commits: MockCommit[] }} MockState
+ * A commit with `pull` is the head of that pull request, on top of the branch commits before it.
+ * @typedef {{ sha: string, message: string, files: Record<string, string>, pull?: number }} MockCommit
+ * @typedef {{ number: number, sha: string, fork?: boolean, labels?: string[] }} MockPull
+ * @typedef {{ repo: string, branch: string, commits: MockCommit[], pulls?: MockPull[] }} MockState
  */
 
 const statePath = process.env.GITHUB_MOCK_STATE
@@ -28,10 +30,12 @@ const notFound = () => json({ message: 'Not Found' }, 404)
 
 /** Commits reachable from `ref`, newest first. */
 function history(state, ref) {
-  const index = ref === state.branch || ref === `refs/heads/${state.branch}` || ref === 'HEAD'
-    ? state.commits.length - 1
-    : state.commits.findIndex((commit) => commit.sha === ref || (ref.length >= 7 && commit.sha.startsWith(ref)))
-  return index === -1 ? undefined : state.commits.slice(0, index + 1).reverse()
+  const branch = state.commits.filter((commit) => !commit.pull)
+  if (ref === state.branch || ref === `refs/heads/${state.branch}` || ref === 'HEAD') return branch.reverse()
+  const index = state.commits.findIndex((commit) => commit.sha === ref || (ref.length >= 7 && commit.sha.startsWith(ref)))
+  if (index === -1) return undefined
+  const target = state.commits[index]
+  return state.commits.slice(0, index + 1).filter((commit) => !commit.pull || commit === target).reverse()
 }
 
 const under = (file, path) => !path || file === path || file.startsWith(`${path}/`)
@@ -112,6 +116,16 @@ function answer(url) {
     const text = commit?.files[match[1]]
     if (text === undefined) return notFound()
     return json({ type: 'file', path: match[1], sha: blobSha(text), encoding: 'base64', content: Buffer.from(text).toString('base64') })
+  }
+
+  if ((match = route.match(/^\/pulls\/(\d+)$/))) {
+    const pull = state.pulls?.find((pull) => pull.number === Number(match[1]))
+    if (!pull) return notFound()
+    return json({
+      number: pull.number,
+      head: { sha: pull.sha, repo: { full_name: pull.fork ? `fork/${name}` : state.repo } },
+      labels: (pull.labels ?? []).map((label) => ({ name: label })),
+    })
   }
 
   if (route === '' || route === '/') return json({ full_name: state.repo, default_branch: state.branch })
