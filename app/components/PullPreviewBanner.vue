@@ -26,7 +26,7 @@ const pagesLabel = computed(
     <UContainer class="flex items-center justify-between gap-3 h-12">
       <div class="flex items-center gap-2 min-w-0 text-sm">
         <UIcon name="i-lucide-git-pull-request" class="size-4 shrink-0 text-primary" />
-        <span class="font-semibold text-highlighted shrink-0 hidden sm:inline">Preview</span>
+        <span class="font-semibold text-highlighted shrink-0">Preview</span>
 
         <UTooltip v-if="preview" :text="preview.title">
           <UButton
