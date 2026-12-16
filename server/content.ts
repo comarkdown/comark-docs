@@ -4,6 +4,12 @@ import yaml from 'comark-content/plugins/yaml'
 import tracingOtel from 'comark-content/plugins/tracing/otel'
 import fs from 'comark-content/sources/fs'
 import forge, { lastCommit } from 'comark-content/sources/forge'
+import linkify from 'comark/plugins/linkify'
+import html from 'comark/plugins/html'
+import components from 'comark/plugins/components'
+import attributes from 'comark/plugins/attributes'
+import alert from 'comark/plugins/alert'
+import taskList from 'comark/plugins/task-list'
 import emoji from 'comark/plugins/emoji'
 import mermaid from '@comark/plugin-beautiful-mermaid'
 import security from 'comark/plugins/security'
@@ -43,7 +49,16 @@ export const content = createNuxtContent({
   plugins: [
     markdown({
       comark: {
+        // comark-content's markdown plugin installs only `frontmatter` from comark-content 0.8, so list the
+        // syntax Comark used to install by default: autolinks, raw HTML, components (`::note`), attributes,
+        // GitHub alerts, and task lists. Sites on the layer may rely on any of them.
         plugins: [
+          linkify(),
+          html(),
+          components(),
+          attributes(),
+          alert(),
+          taskList(),
           mermaid({ theme: 'zinc-light', themeDark: 'zinc-dark' }),
           highlighter,
           toc({ depth: 3 }),

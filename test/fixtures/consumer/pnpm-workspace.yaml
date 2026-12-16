@@ -4,6 +4,8 @@ allowBuilds:
   vue-demi: false
 
 minimumReleaseAgeExclude:
+  - '@comark/plugin-beautiful-mermaid'
+  - '@comark/plugin-rangi'
   - '@comark/vue'
   - comark
   - comark-content

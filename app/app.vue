@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { NavigationItem } from 'comark-content'
 import { joinURL } from 'ufo'
-import { useRoute } from 'vue-router'
 
 const { seo, docs } = useAppConfig()
 

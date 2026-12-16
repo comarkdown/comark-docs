@@ -8,11 +8,15 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   # First-party packages, published and consumed here in the same session.
+  - '@comark/plugin-beautiful-mermaid'
+  - '@comark/plugin-rangi'
   - '@comark/vue'
   - '@nuxt/content'
   - '@nuxt/ui'
   - comark
   - comark-content
+  - nuxt-agent-discovery
+  - comark-linter@0.15.4
 
 overrides:
   # Pin nuxt/content's v4 branch until it ships on npm.
