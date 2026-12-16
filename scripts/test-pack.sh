@@ -34,7 +34,18 @@ git -c user.name=ci -c user.email=ci@localhost commit -qm fixture
 
 echo "› Installing the packed layer"
 npm pkg set "dependencies.comark-docs=file:$tarball" "packageManager=$(npm pkg get packageManager --prefix "$root" | tr -d '"')"
+# pnpm applies only this workspace's overrides, so it needs the layer's (pkg.pr.new pins), as a site would.
+overrides="$(awk '/^overrides:/ { on = 1; next } /^[^[:space:]#]/ { on = 0 } on && /^  [^[:space:]#]/' "$root/pnpm-workspace.yaml")"
+if [ -n "$overrides" ]; then
+  printf 'overrides:\n%s\nblockExoticSubdeps: false\n' "$overrides" >> pnpm-workspace.yaml
+fi
 pnpm install
 
 echo "› Building"
-pnpm exec nuxt build
+# The build reads content from GitHub: the fixture's own, in this repository at the checked-out commit.
+repo="${GITHUB_REPOSITORY:-comarkdown/comark-docs}"
+NUXT_DOCS_GITHUB_OWNER="${repo%/*}" \
+NUXT_DOCS_GITHUB_REPO="${repo#*/}" \
+NUXT_DOCS_GITHUB_BRANCH="$(git -C "$root" rev-parse HEAD)" \
+NUXT_DOCS_CONTENT_DIR=test/fixtures/consumer/content \
+  pnpm exec nuxt build

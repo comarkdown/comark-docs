@@ -70,6 +70,8 @@ jobs:
         with:
           install: false
       - run: ./scripts/test-pack.sh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   # comark.dev, a site extending the layer, built against this commit instead of the version it pins.
   # cms.comark.dev joins once its repository is public, a private one would need a token secret.
