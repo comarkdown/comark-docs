@@ -209,6 +209,8 @@ describe('a push to the production branch', () => {
   })
 
   it('stops serving a deleted page, and invalidates it', async () => {
+    const sitemap = async () => (await fetch(`${baseURL}/sitemap.xml`)).text()
+    expect(await sitemap()).toContain('/pages/test</loc>')
     const fourth = commit('delete a page', (files) => {
       delete files['playground/content/pages/test.md']
     })
@@ -217,6 +219,8 @@ describe('a push to the production branch', () => {
     expect(await push([], ['playground/content/pages/test.md'])).toEqual([...invalidate(['/pages/test'], true), ...warm(fourth)].sort())
     const response = await fetch(`${baseURL}/pages/test`, { headers: { accept: 'text/html' } })
     expect(response.status).toBe(404)
+    // Read from the content on every request, so the edge's cache tags cover it.
+    expect(await sitemap()).not.toContain('/pages/test</loc>')
   })
 
   it('leaves the served commit alone for a push that changes no content', async () => {

@@ -19,8 +19,9 @@ async function cacheStatus(path: string): Promise<string | null> {
 }
 
 describe('ISR', () => {
-  it('serves a repeat request from the cache', async () => {
-    expect(await cacheStatus(INTRO_PAGE.path)).toMatch(FROM_CACHE)
+  // `/sitemap.xml` answers `no-store` once @nuxtjs/sitemap's own cache is off, which ISR caches anyway.
+  it.each([INTRO_PAGE.path, '/sitemap.xml'])('serves a repeat request for %s from the cache', async (path) => {
+    expect(await cacheStatus(path)).toMatch(FROM_CACHE)
   })
 
   // Search follows an uncached redirect to the served commit's artifacts, which never change.
