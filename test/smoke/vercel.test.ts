@@ -1,21 +1,33 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, expect, it } from 'vitest'
-import { INTRO_PAGE, request } from '../e2e/utils'
+import { INTRO_PAGE, request, servedCommit } from '../e2e/utils'
 
 const FROM_CACHE = /^(?:HIT|STALE|PRERENDER)$/
 
+/** The `x-vercel-cache` of `path` once Vercel had a chance to store it. */
+async function cacheStatus(path: string): Promise<string | null> {
+  let cache: string | null = null
+  // Vercel stores a fresh response about a second after serving it, so an immediate repeat still misses.
+  for (let attempt = 0; attempt < 10 && !FROM_CACHE.test(cache ?? ''); attempt++) {
+    if (attempt) await sleep(1000)
+    const response = await request(path)
+    expect(response.status).toBe(200)
+    await response.text()
+    cache = response.headers.get('x-vercel-cache')
+  }
+  return cache
+}
+
 describe('ISR', () => {
-  it('serves a repeat request from the cache', async () => {
-    let cache: string | null = null
-    // Vercel stores a fresh response about a second after serving it, so an immediate repeat still misses.
-    for (let attempt = 0; attempt < 10 && !FROM_CACHE.test(cache ?? ''); attempt++) {
-      if (attempt) await sleep(1000)
-      const response = await request(INTRO_PAGE.path)
-      expect(response.status).toBe(200)
-      await response.text()
-      cache = response.headers.get('x-vercel-cache')
-    }
-    expect(cache).toMatch(FROM_CACHE)
+  // `/sitemap.xml` answers `no-store` once @nuxtjs/sitemap's own cache is off, which ISR caches anyway.
+  it.each([INTRO_PAGE.path, '/sitemap.xml'])('serves a repeat request for %s from the cache', async (path) => {
+    expect(await cacheStatus(path)).toMatch(FROM_CACHE)
+  })
+
+  // Search follows an uncached redirect to the served commit's artifacts, which never change.
+  it('serves the production search from the cache', async () => {
+    const sha = await servedCommit()
+    expect(await cacheStatus(`/__nuxt_content/at/${sha}/snapshot/default.json`)).toMatch(FROM_CACHE)
   })
 })
 
@@ -23,7 +35,7 @@ describe('ISR', () => {
 describe.runIf(process.env.SMOKE_ENVIRONMENT === 'Production')('revalidation webhook', () => {
   it('refuses an unsigned call', async () => {
     const response = await request('/api/revalidate', { method: 'POST' })
-    // A 501 means `WEBHOOK_SECRET` or `VERCEL_BYPASS_TOKEN` is missing from the deployment.
+    // A 501 means `WEBHOOK_SECRET` is missing from the deployment.
     expect(response.status).toBe(401)
   })
 })

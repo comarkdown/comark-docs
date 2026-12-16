@@ -14,6 +14,7 @@ export default defineNuxtConfig({
     // `modules/` dir and dedupes by file path, so the extension is what keeps these from installing twice.
     resolve('./modules/config/index.ts'),
     resolve('./modules/css.ts'),
+    '@nuxt/content',
     // By path from this layer: a module name in a layer's `modules` resolves from the app, which can hoist other
     // versions than the ones the layer's components and Nuxt UI's runtime import, and their `#build` templates
     // then disagree. @nuxt/icon goes first so Nuxt UI finds it installed instead of resolving its own.
@@ -27,10 +28,11 @@ export default defineNuxtConfig({
     'nuxt-schema-org',
     '@nuxtjs/mcp-toolkit',
     'nuxt-llms',
-    'nuxt-workers',
     'nuxt-agent-discovery',
   ],
   ignore: ['content/**'],
+  // `server/content.ts` declares the content, served live at a commit chosen at runtime.
+  content: { compatibilityVersion: 4 },
   components: [
     // Markdown components keep the name Markdown addresses them by: `CodeExplorer`, not `ContentCodeExplorer`.
     // Not global: the pages pass them to `MarkdownDocument` themselves (see `app/utils/content-components.ts`).
@@ -45,7 +47,9 @@ export default defineNuxtConfig({
     // Content is the source of truth: the app sources would only add the static Vue pages.
     excludeAppSources: true,
     sources: ['/api/__sitemap__/urls'],
-    exclude: ['/tree/**', '/blob/**', '/pr/**'],
+    exclude: ['/pull/**'],
+    // ISR caches it (`modules/config`): the module's own cache answers without reading content, so without cache tags.
+    cacheMaxAgeSeconds: 0,
   },
   // Markdown for agents: content negotiation on every page, `/raw/**`, the `llms.txt` bridge, `sitemap.md`,
   // the api-catalog, the MCP server card and Agent Skills. Every page negotiates, since the content sections
@@ -53,9 +57,9 @@ export default defineNuxtConfig({
   agentDiscovery: {
     // comark sites build their own content instance, so the adapter is a file rather than auto-detected.
     source: resolve('./server/utils/agent-source.ts'),
-    // Versioned previews serve HTML only. Layer and app `.vue` pages (`/logos` here) are excluded
+    // Pull request previews serve HTML only. Layer and app `.vue` pages (`/logos` here) are excluded
     // automatically from the page routes, see modules/config.ts.
-    excludePrefixes: { extend: ['/tree/', '/blob/', '/pr/'] },
+    excludePrefixes: { extend: ['/pull/'] },
     discovery: {
       // `server/routes/openapi.json.get.ts`, the one document the module cannot know about.
       links: [
@@ -89,8 +93,6 @@ export default defineNuxtConfig({
         'comark-docs > ai > @ai-sdk/gateway > @vercel/oidc',
         'js-yaml'
       ],
-      // Pre-bundling would break the wasm/worker assets sqlite loads relative to its module URL.
-      exclude: ['@sqlite.org/sqlite-wasm'],
     },
   },
   llms: {
@@ -101,11 +103,6 @@ export default defineNuxtConfig({
     externals: { inline: ['comark/'] },
     // MCP tool handlers reach the request through `useEvent()`.
     experimental: { asyncContext: true },
-    vercel: {
-      config: {
-        bypassToken: process.env.VERCEL_BYPASS_TOKEN,
-      },
-    },
   },
   experimental: {
     payloadExtraction: 'client',

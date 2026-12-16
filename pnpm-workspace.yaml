@@ -11,6 +11,7 @@ minimumReleaseAgeExclude:
   - '@comark/plugin-beautiful-mermaid'
   - '@comark/plugin-rangi'
   - '@comark/vue'
+  - '@nuxt/content'
   - '@nuxt/ui'
   - comark
   - comark-content
@@ -18,5 +19,8 @@ minimumReleaseAgeExclude:
   - comark-linter@0.15.4
 
 overrides:
-  # Keep the workspace on a single h3 major (v1), matching comark-content.
-  h3: ^1.15.11
+  # Pin nuxt/content's v4 branch until it ships on npm.
+  '@nuxt/content': https://pkg.pr.new/@nuxt/content@de3a47a
+
+# The override above is a pkg.pr.new tarball.
+blockExoticSubdeps: false

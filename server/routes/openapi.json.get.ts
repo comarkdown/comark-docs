@@ -1,11 +1,12 @@
 import { agentDiscoveryOpenApi, getAgentSiteUrl } from '#agent-discovery'
+import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
 
 /**
  * The routes an agent can call on this site: the markdown twin of every page, the discovery documents
  * and the MCP endpoint, described by nuxt-agent-discovery from the same route config that serves them.
  */
 export default defineEventHandler((event) => {
-  const config = useRuntimeConfig(event)
+  const config = useRuntimeConfig()
   const discovery = agentDiscoveryOpenApi(event, { reserved: ['searchDocs'] })
   const siteName = config.public.agentDiscovery?.siteName || 'Documentation'
 

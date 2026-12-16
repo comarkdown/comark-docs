@@ -1,12 +1,11 @@
-// `/tree/:branch`, `/blob/:sha` and their `/api/content/**` endpoints are public and unauthenticated,
-// and what they receive becomes a preview-content registry key, a GitHub API ref and (in dev) a `git`
-// argv entry — so an unvalidated ref is an allocation and an outbound call, not just a 404.
+// Refs reach these from public URLs (`/pull/:repo/:number`, the code explorer) and become a GitHub API ref
+// or (in dev) a `git` argv entry, so an unvalidated ref is an outbound call, not just a 404.
 
 /** Longest ref we'll consider. Real branch names are far shorter. */
 const MAX_REF_LENGTH = 128
 
 /**
- * A commit SHA: 7–40 hex digits, lowercased so `/blob/ABC123` and `/blob/abc123` share one entry.
+ * A commit SHA: 7–40 hex digits, lowercased so `ABC123` and `abc123` name one commit.
  */
 export function parseCommitSha(value: string): string | null {
   const sha = value.trim().toLowerCase()
@@ -24,19 +23,9 @@ export function parseBranchName(value: string): string | null {
   if (branch.startsWith('-') || branch.startsWith('.')) return null
   if (branch.includes('..') || branch.includes('@{')) return null
   if (branch.endsWith('/') || branch.endsWith('.lock')) return null
-  // GitHub resolves the hidden `pull/<n>/head` refs (and fully-qualified `refs/...`) wherever a
-  // branch is accepted, which would let unreviewed fork commits through `/tree/` — PR previews go
-  // through `/pr/:number`, which enforces the authorization rules.
+  // GitHub resolves the hidden `pull/<n>/head` refs (and fully-qualified `refs/...`) wherever a branch is
+  // accepted, which would let unreviewed fork commits through: PR previews go through `/pull/:repo/:number`.
   if (branch.startsWith('pull/') || branch.startsWith('refs/')) return null
-  return branch
-}
-
-/**
- * A branch name that is unambiguously not a commit SHA.
- */
-export function parsePreviewBranch(value: string): string | null {
-  const branch = parseBranchName(value)
-  if (!branch || parseCommitSha(branch)) return null
   return branch
 }
 

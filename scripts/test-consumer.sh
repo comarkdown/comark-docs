@@ -22,6 +22,17 @@ cd "$work/site"
 
 echo "› Pointing $app at the packed layer"
 (cd "$app" && npm pkg set "dependencies.comark-docs=file:$tarball")
+# pnpm applies only the site's overrides, so it needs the layer's (pkg.pr.new pins) on top of its own.
+overrides="$(awk '/^overrides:/ { on = 1; next } /^[^[:space:]#]/ { on = 0 } on && /^  [^[:space:]#]/' "$root/pnpm-workspace.yaml")"
+if [ -n "$overrides" ]; then
+  if grep -q '^overrides:' pnpm-workspace.yaml; then
+    awk -v add="$overrides" '{ print } /^overrides:/ { print add }' pnpm-workspace.yaml > pnpm-workspace.yaml.tmp
+    mv pnpm-workspace.yaml.tmp pnpm-workspace.yaml
+  else
+    printf 'overrides:\n%s\n' "$overrides" >> pnpm-workspace.yaml
+  fi
+  grep -q '^blockExoticSubdeps:' pnpm-workspace.yaml || echo 'blockExoticSubdeps: false' >> pnpm-workspace.yaml
+fi
 # The site's lockfile pins the layer it ships, so it has to move.
 pnpm install --no-frozen-lockfile
 

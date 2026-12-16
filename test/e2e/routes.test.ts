@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { baseURL, fetchPath, fetchWithFailure, INTRO_PAGE, NOT_FOUND_SLUG, request, SITE_URL } from './utils'
+import { baseURL, fetchPath, fetchWithFailure, INTRO_PAGE, NOT_FOUND_SLUG, request, servedCommit, SITE_URL } from './utils'
 
 /** Absolute URLs point at the production site: keep the path and query only. */
 function toPath(url: string): string {
@@ -20,6 +20,20 @@ describe('pages', () => {
   })
 
   // The sitemap protocol requires absolute URLs, on the canonical origin rather than the serving host.
+  // The link and the dates are built from the page's file name, extension included.
+  it('links each page to its file on GitHub', async () => {
+    const html = await fetchPath(INTRO_PAGE.path).then((res) => res.text())
+    expect(html).toMatch(/\/edit\/[^"]+\/playground\/content\/1\.getting-started\/1\.introduction\.md"/)
+  })
+
+  // The payload URL carries no build ID, so the tag must: a code-only deploy can change what a payload holds.
+  it('tags a payload with the build and the content commit it serves', async () => {
+    const { id } = await fetchPath('/_nuxt/builds/latest.json').then((res) => res.json() as Promise<{ id: string }>)
+    const sha = await servedCommit()
+    const response = await fetchPath(`${INTRO_PAGE.path}/_payload.json`)
+    expect(response.headers.get('etag')).toBe(`W/"${id}-${sha}"`)
+  })
+
   it('lists absolute URLs on the site origin', () => {
     const offsite = locs.filter((loc) => !loc.startsWith(`${SITE_URL}/`))
     expect(offsite).toEqual([])
@@ -30,6 +44,8 @@ describe('pages', () => {
     [`/${NOT_FOUND_SLUG}`, 'text/html'],
     [`/getting-started/${NOT_FOUND_SLUG}`, 'text/html'],
     [`/raw/${NOT_FOUND_SLUG}.md`, 'text/markdown'],
+    ['/getting-started/.navigation', 'text/html'],
+    ['/raw/getting-started/.navigation.md', 'text/markdown'],
   ])('%s returns a %s 404', async (path, type) => {
     const response = await fetchPath(path, { accept: type })
     expect(response.status).toBe(404)
@@ -65,6 +81,13 @@ describe('agent routes', () => {
     expect(response.status, failure).toBe(200)
   })
 
+  it('dates every page of the RSS feed from git', async () => {
+    const rss = await fetchPath('/rss.xml').then((res) => res.text())
+    const items = rss.match(/<item>[\s\S]*?<\/item>/g) ?? []
+    expect(items.length).toBeGreaterThan(5)
+    expect(items.filter((item) => !item.includes('<pubDate>'))).toEqual([])
+  })
+
   // Cached routes answer with a redirect to the `/raw` twin rather than a rewrite.
   it('negotiates markdown on a page URL', async () => {
     const { response, failure } = await fetchWithFailure(INTRO_PAGE.path, { accept: 'text/markdown' })
@@ -77,26 +100,26 @@ describe('search for agents', () => {
   const ANCHOR = `${SITE_URL}/concepts/versioned-previews#`
 
   it.each([
-    ['GET', '/.well-known/search?q=versioned+previews', {}],
-    ['QUERY with a text body', '/.well-known/search', { method: 'QUERY', body: 'versioned previews' }],
+    ['GET', '/.well-known/search?q=pull+request+previews', {}],
+    ['QUERY with a text body', '/.well-known/search', { method: 'QUERY', body: 'pull request previews' }],
     [
       'QUERY with a JSON body',
       '/.well-known/search',
-      { method: 'QUERY', headers: { 'content-type': 'Application/JSON; charset=utf-8' }, body: '{"q":"versioned previews"}' },
+      { method: 'QUERY', headers: { 'content-type': 'Application/JSON; charset=utf-8' }, body: '{"q":"pull request previews"}' },
     ],
   ])('%s returns ranked sections as markdown', async (_, path, init) => {
     const response = await request(path, init)
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toContain('text/markdown')
     const text = await response.text()
-    expect(text).toMatch(/^# Search results for: "versioned previews"/)
+    expect(text).toMatch(/^# Search results for: "pull request previews"/)
     expect(text).toContain(`URL: ${ANCHOR}`)
   })
 
   it('separates table cells and list items', async () => {
-    const text = await request('/.well-known/search?q=versioned+previews').then((res) => res.text())
-    expect(text).toContain('Mode URL pattern Content Branch /tree/:branch/<page>')
-    expect(text).toContain("this keeps version-history links working). A pull request")
+    const text = await request('/.well-known/search?q=pull+request+previews').then((res) => res.text())
+    expect(text).toContain("URL pattern Content /pull/:repo/:number/<page> The PR's head commit")
+    expect(text).toContain('real pages in search. The raw Markdown mirrors')
   })
 
   it('rejects a missing query, other methods, and oversized bodies', async () => {

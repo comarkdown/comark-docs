@@ -2,6 +2,7 @@ import type { NavigationItem } from 'comark-content'
 import type { NitroApp } from 'nitropack/types'
 import type { LLMsSection } from 'nuxt-llms'
 import { useAppConfig } from 'nitropack/runtime'
+import { content } from '../../../../../server/content'
 
 /**
  * Builds `llms.txt` from the content navigation: one section per top-level directory, in sidebar
@@ -22,7 +23,6 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
     // A consumer declaring `llms.sections` with `navigation` selectors owns the sections; the bridge
     // resolves those. Otherwise the intro goes ahead of the "Documentation Sets" entry nuxt-llms seeds.
     if (!options.sections.some((section) => 'navigation' in section)) {
-      const content = await getProdContent()
       const navigation = await content.navigation()
       options.sections.unshift(documentationSection(navigation, siteName))
       options.sections.push(...navigationSections(navigation))

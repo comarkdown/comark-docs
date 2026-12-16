@@ -1,6 +1,6 @@
 import { withBase } from 'ufo'
 
-/** `base` is the version prefix: `/tree/<branch>`, `/blob/<sha>`, or `''` in prod. */
+/** `base` is the preview prefix: `/pull/<repo>/<number>`, or `''` in prod. */
 export function prefixLink(to: string, base: string): string {
   return to.startsWith('/') ? withBase(to, base) : to
 }
