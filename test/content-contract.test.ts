@@ -25,8 +25,9 @@ import memoryDriver from 'unstorage/drivers/memory'
 
 // comark-content renamed `comarkContent()` to `createContent()` (comarkdown/comark-content#216).
 // Accept both until the layer requires a comark-content release with the rename.
-const createContent = ((comarkContentModule as Record<string, unknown>).createContent ?? comarkContentModule.comarkContent) as typeof comarkContentModule.comarkContent
-const runtimeCreateContent = ((comarkContentRuntime as Record<string, unknown>).createContent ?? comarkContentRuntime.comarkContent) as typeof comarkContentRuntime.comarkContent
+type ContentFactory<M> = M extends { createContent: infer F } ? F : M extends { comarkContent: infer F } ? F : never
+const createContent = ((comarkContentModule as Record<string, unknown>).createContent ?? (comarkContentModule as Record<string, unknown>).comarkContent) as ContentFactory<typeof comarkContentModule>
+const runtimeCreateContent = ((comarkContentRuntime as Record<string, unknown>).createContent ?? (comarkContentRuntime as Record<string, unknown>).comarkContent) as ContentFactory<typeof comarkContentRuntime>
 
 const fixture = fileURLToPath(new URL('./fixtures/content-contract', import.meta.url))
 

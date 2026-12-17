@@ -12,8 +12,8 @@ import emoji from 'comark/plugins/emoji'
 
 // comark-content renamed `comarkContent()` to `createContent()` (comarkdown/comark-content#216).
 // Accept both until the layer requires a comark-content release with the rename.
-/** @type {typeof comarkContentModule.comarkContent} */
-const createContent = /** @type {any} */ (comarkContentModule).createContent ?? comarkContentModule.comarkContent
+/** @type {typeof comarkContentModule extends { createContent: infer F } ? F : typeof comarkContentModule extends { comarkContent: infer F } ? F : never} */
+const createContent = /** @type {any} */ (comarkContentModule).createContent ?? /** @type {any} */ (comarkContentModule).comarkContent
 
 const kebab = (/** @type {string} */ name) => name.replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase())
 

@@ -19,7 +19,8 @@ import { contentTracer } from '../server/utils/tracer.ts'
 
 // comark-content renamed `comarkContent()` to `createContent()` (comarkdown/comark-content#216).
 // Accept both until the layer requires a comark-content release with the rename.
-const createContent = ((comarkContentModule as Record<string, unknown>).createContent ?? comarkContentModule.comarkContent) as typeof comarkContentModule.comarkContent
+type ContentFactory<M> = M extends { createContent: infer F } ? F : M extends { comarkContent: infer F } ? F : never
+const createContent = ((comarkContentModule as Record<string, unknown>).createContent ?? (comarkContentModule as Record<string, unknown>).comarkContent) as ContentFactory<typeof comarkContentModule>
 
 /** Frontmatter kept in the manifest, so `list()` and `navigation()` render without reading bodies. */
 const LISTING_FIELDS = ['title', 'description', 'navigation', 'icon', 'layout']

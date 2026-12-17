@@ -27,7 +27,8 @@ export interface SearchTarget {
 
 // comark-content renamed `comarkContent()` to `createContent()` (comarkdown/comark-content#216).
 // Accept both until the layer requires a comark-content release with the rename.
-const createContent = ((comarkContentRuntime as Record<string, unknown>).createContent ?? comarkContentRuntime.comarkContent) as typeof comarkContentRuntime.comarkContent
+type ContentFactory<M> = M extends { createContent: infer F } ? F : M extends { comarkContent: infer F } ? F : never
+const createContent = ((comarkContentRuntime as Record<string, unknown>).createContent ?? (comarkContentRuntime as Record<string, unknown>).comarkContent) as ContentFactory<typeof comarkContentRuntime>
 
 // Shared database for the worker's lifetime
 const database = sqliteWasm()
