@@ -10,16 +10,23 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { comarkContent, DEFAULT_CONTENT_NAME, readArtifact } from 'comark-content'
+import * as comarkContentModule from 'comark-content'
+import { DEFAULT_CONTENT_NAME, readArtifact } from 'comark-content'
 import { writeSnapshots } from 'comark-content/build'
 import fsSource from 'comark-content/sources/fs'
 import forgeSource from 'comark-content/sources/forge'
 import snapshot, { withSnapshot } from 'comark-content/sources/snapshot'
 import { createContentClient } from 'comark-content/client'
-import { comarkContent as runtimeComarkContent, DEFAULT_CONTENT_NAME as RUNTIME_CONTENT_NAME, readArtifact as runtimeReadArtifact } from 'comark-content/runtime'
+import * as comarkContentRuntime from 'comark-content/runtime'
+import { DEFAULT_CONTENT_NAME as RUNTIME_CONTENT_NAME, readArtifact as runtimeReadArtifact } from 'comark-content/runtime'
 import sqliteWasm from 'comark-content/database/sqlite-wasm'
 import sqliteFullTextSearch from 'comark-content/plugins/sqlite-full-text-search'
 import memoryDriver from 'unstorage/drivers/memory'
+
+// comark-content renamed `createContent()` to `createContent()` (comarkdown/comark-content#216).
+// Accept both until the layer requires a comark-content release with the rename.
+const createContent = ((comarkContentModule as Record<string, unknown>).createContent ?? comarkContentModule.comarkContent) as typeof comarkContentModule.comarkContent
+const runtimeCreateContent = ((comarkContentRuntime as Record<string, unknown>).createContent ?? comarkContentRuntime.comarkContent) as typeof comarkContentRuntime.comarkContent
 
 const fixture = fileURLToPath(new URL('./fixtures/content-contract', import.meta.url))
 
@@ -36,7 +43,7 @@ const full = { partial: false }
 const bodyKey = 'default:index.md'
 
 function createFixtureContent() {
-  return comarkContent({
+  return createContent({
     source: fsSource(fixture),
     cache: { driver: memoryDriver() },
   })
@@ -45,12 +52,12 @@ function createFixtureContent() {
 describe('comark-content contract', () => {
   it('exposes every entrypoint the layer imports', () => {
     for (const entry of [
-      comarkContent,
+      createContent,
       readArtifact,
       fsSource,
       forgeSource,
       createContentClient,
-      runtimeComarkContent,
+      runtimeCreateContent,
       runtimeReadArtifact,
       // Browser-only at runtime, but the subpaths resolve under node — enough to catch a rename.
       sqliteWasm,
@@ -114,7 +121,7 @@ describe('comark-content contract', () => {
     // The search feature is this round-trip, so a break here is a silently empty search index.
     // `snapshot()`'s first argument is the full-body tier; the second (optional) manifest tier
     // lets a bare `init()` skip downloading bodies until a document is actually requested.
-    const client = comarkContent({
+    const client = createContent({
       source: snapshot(
         () => fetchArtifact(`snapshot/${DEFAULT_CONTENT_NAME}.json`),
         () => fetchArtifact('manifest.json')
@@ -142,7 +149,7 @@ describe('comark-content contract', () => {
     const fetchArtifact = async (path: string) =>
       await (await server.handler(new Request(`http://localhost/api/content/${path}`))).json()
 
-    const client = runtimeComarkContent({
+    const client = runtimeCreateContent({
       source: snapshot(
         () => fetchArtifact(`snapshot/${RUNTIME_CONTENT_NAME}.json`),
         () => fetchArtifact('manifest.json')
@@ -191,7 +198,7 @@ describe('comark-content contract', () => {
         },
       }
 
-      const content = comarkContent({
+      const content = createContent({
         source: withSnapshot(unreachable, stored.snapshot),
         cache: { driver: memoryDriver() },
       })
@@ -206,7 +213,7 @@ describe('comark-content contract', () => {
     it('falls back to the source when no snapshot is stored', async () => {
       // What every ref other than the build commit gets: loaders return `null`, so the origin is
       // the only provider. A snapshot that cannot prove it belongs to this ref must never be used.
-      const content = comarkContent({
+      const content = createContent({
         source: withSnapshot(fsSource(fixture), () => null),
         cache: { driver: memoryDriver() },
       })

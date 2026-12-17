@@ -6,9 +6,14 @@
 import { readdirSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { comarkContent } from 'comark-content'
+import * as comarkContentModule from 'comark-content'
 import fs from 'comark-content/sources/fs'
 import emoji from 'comark/plugins/emoji'
+
+// comark-content renamed `comarkContent()` to `createContent()` (comarkdown/comark-content#216).
+// Accept both until the layer requires a comark-content release with the rename.
+/** @type {typeof comarkContentModule.comarkContent} */
+const createContent = /** @type {any} */ (comarkContentModule).createContent ?? comarkContentModule.comarkContent
 
 const kebab = (/** @type {string} */ name) => name.replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase())
 
@@ -31,7 +36,7 @@ const components = [
 
 // Each page's URL, mapped to its file the way comark-content derives the URL from it.
 const pages = new Map()
-for (const item of await comarkContent({ source: fs('content') }).list()) {
+for (const item of await createContent({ source: fs('content') }).list()) {
   pages.set(item.path, `content/${item.meta.stem}${item.meta.extension}`)
 }
 
