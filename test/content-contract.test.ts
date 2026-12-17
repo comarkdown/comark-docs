@@ -23,7 +23,7 @@ import sqliteWasm from 'comark-content/database/sqlite-wasm'
 import sqliteFullTextSearch from 'comark-content/plugins/sqlite-full-text-search'
 import memoryDriver from 'unstorage/drivers/memory'
 
-// comark-content renamed `createContent()` to `createContent()` (comarkdown/comark-content#216).
+// comark-content renamed `comarkContent()` to `createContent()` (comarkdown/comark-content#216).
 // Accept both until the layer requires a comark-content release with the rename.
 const createContent = ((comarkContentModule as Record<string, unknown>).createContent ?? comarkContentModule.comarkContent) as typeof comarkContentModule.comarkContent
 const runtimeCreateContent = ((comarkContentRuntime as Record<string, unknown>).createContent ?? comarkContentRuntime.comarkContent) as typeof comarkContentRuntime.comarkContent
