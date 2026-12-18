@@ -10,24 +10,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import * as comarkContentModule from 'comark-content'
-import { DEFAULT_CONTENT_NAME, readArtifact } from 'comark-content'
+import { createContent, DEFAULT_CONTENT_NAME, readArtifact } from 'comark-content'
 import { writeSnapshots } from 'comark-content/build'
 import fsSource from 'comark-content/sources/fs'
 import forgeSource from 'comark-content/sources/forge'
 import snapshot, { withSnapshot } from 'comark-content/sources/snapshot'
 import { createContentClient } from 'comark-content/client'
-import * as comarkContentRuntime from 'comark-content/runtime'
-import { DEFAULT_CONTENT_NAME as RUNTIME_CONTENT_NAME, readArtifact as runtimeReadArtifact } from 'comark-content/runtime'
+import { createContent as runtimeCreateContent, DEFAULT_CONTENT_NAME as RUNTIME_CONTENT_NAME, readArtifact as runtimeReadArtifact } from 'comark-content/runtime'
 import sqliteWasm from 'comark-content/database/sqlite-wasm'
 import sqliteFullTextSearch from 'comark-content/plugins/sqlite-full-text-search'
 import memoryDriver from 'unstorage/drivers/memory'
-
-// comark-content renamed `comarkContent()` to `createContent()` (comarkdown/comark-content#216).
-// Accept both until the layer requires a comark-content release with the rename.
-type ContentFactory<M> = M extends { createContent: infer F } ? F : M extends { comarkContent: infer F } ? F : never
-const createContent = ((comarkContentModule as Record<string, unknown>).createContent ?? (comarkContentModule as Record<string, unknown>).comarkContent) as ContentFactory<typeof comarkContentModule>
-const runtimeCreateContent = ((comarkContentRuntime as Record<string, unknown>).createContent ?? (comarkContentRuntime as Record<string, unknown>).comarkContent) as ContentFactory<typeof comarkContentRuntime>
 
 const fixture = fileURLToPath(new URL('./fixtures/content-contract', import.meta.url))
 

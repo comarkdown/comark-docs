@@ -8,8 +8,7 @@
  * - Prod is always kept
  * - One preview only is kept, evicted on the next switch
  */
-import * as comarkContentRuntime from 'comark-content/runtime'
-import { DEFAULT_CONTENT_NAME, readArtifact } from 'comark-content/runtime'
+import { createContent, DEFAULT_CONTENT_NAME, readArtifact } from 'comark-content/runtime'
 import sqliteWasm from 'comark-content/database/sqlite-wasm'
 import snapshot from 'comark-content/sources/snapshot'
 import sqliteFullTextSearch from 'comark-content/plugins/sqlite-full-text-search'
@@ -24,11 +23,6 @@ export interface SearchTarget {
   origin: string
   debug: boolean
 }
-
-// comark-content renamed `comarkContent()` to `createContent()` (comarkdown/comark-content#216).
-// Accept both until the layer requires a comark-content release with the rename.
-type ContentFactory<M> = M extends { createContent: infer F } ? F : M extends { comarkContent: infer F } ? F : never
-const createContent = ((comarkContentRuntime as Record<string, unknown>).createContent ?? (comarkContentRuntime as Record<string, unknown>).comarkContent) as ContentFactory<typeof comarkContentRuntime>
 
 // Shared database for the worker's lifetime
 const database = sqliteWasm()

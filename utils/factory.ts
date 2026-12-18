@@ -1,7 +1,6 @@
 import type { Tracer } from '@opentelemetry/api'
 import type { ComarkPlugin } from 'comark'
-import * as comarkContentModule from 'comark-content'
-import type { ContentOptions } from 'comark-content'
+import { type ContentOptions, createContent } from 'comark-content'
 import markdown from 'comark-content/plugins/markdown'
 import yaml from 'comark-content/plugins/yaml'
 import tracingOtel from 'comark-content/plugins/tracing/otel'
@@ -16,11 +15,6 @@ import emoji from 'comark/plugins/emoji'
 import toc from 'comark/plugins/toc'
 import mermaid from '@comark/plugin-beautiful-mermaid'
 import { contentTracer } from '../server/utils/tracer.ts'
-
-// comark-content renamed `comarkContent()` to `createContent()` (comarkdown/comark-content#216).
-// Accept both until the layer requires a comark-content release with the rename.
-type ContentFactory<M> = M extends { createContent: infer F } ? F : M extends { comarkContent: infer F } ? F : never
-const createContent = ((comarkContentModule as Record<string, unknown>).createContent ?? (comarkContentModule as Record<string, unknown>).comarkContent) as ContentFactory<typeof comarkContentModule>
 
 /** Frontmatter kept in the manifest, so `list()` and `navigation()` render without reading bodies. */
 const LISTING_FIELDS = ['title', 'description', 'navigation', 'icon', 'layout']
