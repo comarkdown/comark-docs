@@ -6,7 +6,7 @@
 import { readdirSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { comarkContent } from 'comark-content'
+import { createContent } from 'comark-content'
 import fs from 'comark-content/sources/fs'
 import emoji from 'comark/plugins/emoji'
 
@@ -31,7 +31,7 @@ const components = [
 
 // Each page's URL, mapped to its file the way comark-content derives the URL from it.
 const pages = new Map()
-for (const item of await comarkContent({ source: fs('content') }).list()) {
+for (const item of await createContent({ source: fs('content') }).list()) {
   pages.set(item.path, `content/${item.meta.stem}${item.meta.extension}`)
 }
 

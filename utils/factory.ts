@@ -1,6 +1,6 @@
 import type { Tracer } from '@opentelemetry/api'
 import type { ComarkPlugin } from 'comark'
-import { type ContentOptions, comarkContent } from 'comark-content'
+import { type ContentOptions, createContent } from 'comark-content'
 import markdown from 'comark-content/plugins/markdown'
 import yaml from 'comark-content/plugins/yaml'
 import tracingOtel from 'comark-content/plugins/tracing/otel'
@@ -47,7 +47,7 @@ const comarkPlugins = (highlighter: ComarkPlugin) => [
  * - The runtime instance
  */
 function create(options: Pick<ContentOptions, 'source' | 'cache' | 'basePath'>, highlighter: ComarkPlugin, tracer?: Tracer) {
-  return comarkContent({
+  return createContent({
     source: options.source,
     plugins: [
       markdown({

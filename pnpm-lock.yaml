@@ -266,8 +266,8 @@ importers:
         specifier: ^0.10.1
         version: 0.10.1
       comark-content:
-        specifier: ^0.8.0
-        version: 0.8.0(forges@0.3.2)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2)))
+        specifier: ^0.9.0
+        version: 0.9.0(forges@0.3.2)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2)))
       defu:
         specifier: ^6.1.7
         version: 6.1.7
@@ -3428,8 +3428,8 @@ packages:
   colortranslator@5.0.0:
     resolution: {integrity: sha512-Z3UPUKasUVDFCDYAjP2fmlVRf1jFHJv1izAmPjiOa0OCIw1W7iC8PZ2GsoDa8uZv+mKyWopxxStT9q05+27h7w==}
 
-  comark-content@0.8.0:
-    resolution: {integrity: sha512-sB9Ac+GZrY6Hb7X34b+MbgmzmoGrKZB4eVF1IBNjztX5fIHVWwiIjMdmgwRBKzjRHo1RyYYTJzMpNGxeBNHHng==}
+  comark-content@0.9.0:
+    resolution: {integrity: sha512-H/8KrWYq/WQ3G/YvL2Xw7qtjBM9ZfikGhKlNMHDjyRsdagf+F3LNgyI/XYoNwavDbzAYnKGJtzbD8NgXIikM+w==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -10088,7 +10088,7 @@ snapshots:
 
   colortranslator@5.0.0: {}
 
-  comark-content@0.8.0(forges@0.3.2)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2))):
+  comark-content@0.9.0(forges@0.3.2)(unstorage@1.17.6(@vercel/functions@3.11.3(ws@8.22.0))(db0@0.3.4)(ioredis@5.11.1(supports-color@10.2.2))):
     dependencies:
       comark: 0.10.1
       hookable: 6.1.2

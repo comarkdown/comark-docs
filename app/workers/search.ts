@@ -8,7 +8,7 @@
  * - Prod is always kept
  * - One preview only is kept, evicted on the next switch
  */
-import { comarkContent, DEFAULT_CONTENT_NAME, readArtifact } from 'comark-content/runtime'
+import { createContent, DEFAULT_CONTENT_NAME, readArtifact } from 'comark-content/runtime'
 import sqliteWasm from 'comark-content/database/sqlite-wasm'
 import snapshot from 'comark-content/sources/snapshot'
 import sqliteFullTextSearch from 'comark-content/plugins/sqlite-full-text-search'
@@ -28,7 +28,7 @@ export interface SearchTarget {
 const database = sqliteWasm()
 
 function createInstance(fetchArtifact: (path: string) => Promise<CacheArtifact>, apiBase: string, sha: string | null) {
-  const content = comarkContent({
+  const content = createContent({
     source: snapshot(
       () => fetchArtifact(`${apiBase}/snapshot/${DEFAULT_CONTENT_NAME}.json`),
       () => fetchArtifact(`${apiBase}/manifest.json`)
