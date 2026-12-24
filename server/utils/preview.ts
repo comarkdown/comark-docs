@@ -1,4 +1,4 @@
-import { createRefRegistry } from 'comark-content/server'
+import { createRefRegistry } from '@nuxt/content/server'
 import { getRouterParam, type RequestEvent } from 'nuxt/server'
 import { content } from '../content'
 

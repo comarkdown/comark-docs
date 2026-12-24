@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { joinURL } from 'ufo'
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 import { Mermaid } from '@comark/plugin-beautiful-mermaid/vue'
 import * as prose from '@nuxt/ui/components/prose'
 

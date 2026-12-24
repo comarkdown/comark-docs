@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import type { Source } from 'comark-content'
+import type { Source } from '@nuxt/content'
 import { createError, useRuntimeConfig } from 'nuxt/server'
 
 const exec = promisify(execFile)

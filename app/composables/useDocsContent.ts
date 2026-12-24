@@ -1,4 +1,5 @@
-import { createContentClient, type ContentClient } from 'comark-content/client'
+import type { ContentClient } from '@nuxt/content'
+import { createNuxtContent } from '@nuxt/content/app'
 import type { ActiveContent, ContentMode } from '../types/content'
 import { withLeadingSlash } from 'ufo'
 
@@ -8,10 +9,7 @@ const clients = new Map<string, ContentClient<string>>()
 function getClient(basePath: string) {
   let client = clients.get(basePath)
   if (!client) {
-    client = createContentClient({
-      basePath,
-      fetch: $fetch,
-    })
+    client = createNuxtContent({ basePath })
     clients.set(basePath, client)
   }
   return client

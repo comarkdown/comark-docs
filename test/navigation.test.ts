@@ -7,7 +7,7 @@ import {
   isNavGroupActive,
   segmentOf,
 } from '../app/utils/navigation'
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 
 const nav = [
   {

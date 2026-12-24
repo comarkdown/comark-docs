@@ -1,4 +1,4 @@
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 import { useAppConfig } from 'nitropack/runtime'
 import { joinURL } from 'ufo'
 import { content } from '../content'

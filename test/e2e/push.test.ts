@@ -6,8 +6,11 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { readArtifact } from 'comark-content'
+
+/** Decode a content artifact: JSON, gzipped and base64-encoded when it starts with `H4sI`. */
+const readArtifact = ({ data }: { data: string }): unknown => JSON.parse(data.startsWith('H4sI') ? gunzipSync(Buffer.from(data, 'base64')).toString() : data)
 
 // The built playground on a GitHub answered by `test/fixtures/github-mock.mjs`: a push is a new commit in its state file.
 const root = fileURLToPath(new URL('../..', import.meta.url))
@@ -104,16 +107,18 @@ const page = async (path: string) => (await fetch(`${baseURL}${path}`, { headers
 async function searchSnapshot(url: string): Promise<string> {
   const response = await fetch(`${baseURL}${url}`)
   expect(response.status, url).toBe(200)
-  return JSON.stringify(await readArtifact(await response.json()))
+  return JSON.stringify(readArtifact(await response.json()))
 }
 
 /** `refresh().urls.warm` on the node preset: the new commit's search artifacts. */
 const warm = (sha: string) => [`warm /__nuxt_content/at/${sha}/manifest/default.json`, `warm /__nuxt_content/at/${sha}/snapshot/default.json`]
 /** `refresh().tags`, which Nuxt Content's Vercel preset tags each response with when it reads them. */
 const invalidate = (paths: string[], navigation = false) =>
-  [...paths.map((path) => `content:path:${path}`), 'content:query', 'content:search', ...(navigation ? ['content:list', 'content:navigation'] : [])].map(
-    (tag) => `invalidate ${tag}`
-  )
+  [
+    ...paths.map((path) => `content:path:${path}`),
+    // Each instance-wide tag also comes scoped to the `default` instance.
+    ...['content:query', 'content:search', ...(navigation ? ['content:list', 'content:navigation'] : [])].flatMap(tag => [tag, `${tag}:default`]),
+  ].map((tag) => `invalidate ${tag}`)
 
 beforeAll(async () => {
   recorder = createServer((req, res) => {

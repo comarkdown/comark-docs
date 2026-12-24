@@ -1,4 +1,4 @@
-import type { ContentListFile } from 'comark-content'
+import type { ContentListFile } from '@nuxt/content'
 import { useRuntimeConfig } from 'nuxt/server'
 import type { PullPreviewPage } from '../../shared/types/pull'
 
