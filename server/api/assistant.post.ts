@@ -9,7 +9,7 @@ import {
 } from 'ai'
 import { gateway } from '@ai-sdk/gateway'
 import { z } from 'zod'
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 import { getAgentDocument } from '#agent-discovery'
 import { content } from '../content'
 import { useAppConfig } from 'nitropack/runtime'

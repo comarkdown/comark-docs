@@ -1,4 +1,4 @@
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 import type { NitroApp } from 'nitropack/types'
 import type { LLMsSection } from 'nuxt-llms'
 import { useAppConfig } from 'nitropack/runtime'

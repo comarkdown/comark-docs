@@ -1,4 +1,4 @@
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 import type { RouteLocationNormalized } from 'vue-router'
 
 /** Logical top-level segment of a path, ignoring the active version `base`. */

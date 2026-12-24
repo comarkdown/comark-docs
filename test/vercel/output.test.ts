@@ -1,9 +1,12 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { readArtifact } from 'comark-content'
 import { expectSelfContainedBundle } from '../server-bundle'
+
+/** Decode a content artifact: JSON, gzipped and base64-encoded when it starts with `H4sI`. */
+const readArtifact = ({ data }: { data: string }): unknown => JSON.parse(data.startsWith('H4sI') ? gunzipSync(Buffer.from(data, 'base64')).toString() : data)
 
 const outputDir = fileURLToPath(new URL('../../playground/.vercel/output/', import.meta.url))
 const functionsDir = join(outputDir, 'functions')
@@ -67,7 +70,7 @@ function filesIn(dir: string): string[] {
 /** Nitro inlines each server asset as a raw chunk named after the asset, exporting a content artifact as a string. */
 async function readRawAsset<T>(name: string): Promise<T> {
   const chunk = (await import(join(serverDir, 'chunks/raw', `${name}.mjs`))) as { default: string }
-  return (await readArtifact(JSON.parse(chunk.default))) as T
+  return readArtifact(JSON.parse(chunk.default)) as T
 }
 
 describe('routing', () => {

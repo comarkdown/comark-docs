@@ -1,4 +1,4 @@
-import type { ContentClient } from 'comark-content/client'
+import type { ContentClient } from '@nuxt/content'
 
 /** Which serving mode the active route is in. */
 export type ContentMode = 'prod' | 'pull'

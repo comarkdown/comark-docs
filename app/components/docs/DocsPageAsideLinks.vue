@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ContentFile } from 'comark-content'
+import type { ContentFile } from '@nuxt/content'
 import { useClipboard } from '@vueuse/core'
 import type { PageLink } from '@nuxt/ui'
 

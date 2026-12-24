@@ -1,4 +1,4 @@
-import type { SearchOptions, SearchResult } from 'comark-content'
+import type { SearchOptions, SearchResult } from '@nuxt/content'
 
 /**
  * Full-text search over the active route's content, in Nuxt Content's worker (sqlite-wasm FTS5).

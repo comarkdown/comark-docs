@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { resetRuntimeConfig, setRuntimeConfig } from './setup'
-import type { ContentListFile } from 'comark-content'
+import type { ContentListFile } from '@nuxt/content'
 import { changedPages, contentPrefix } from '../server/utils/paths'
 
 afterEach(resetRuntimeConfig)
