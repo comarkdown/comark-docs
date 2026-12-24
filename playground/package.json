@@ -10,9 +10,9 @@
   },
   "dependencies": {
     "comark-docs": "workspace:../",
-    "nuxt": "^4.7.0"
+    "nuxt": "^4.7.1"
   },
   "devDependencies": {
-    "nuxtseo-devtools-host": "^1.0.2"
+    "nuxtseo-devtools-host": "^1.0.4"
   }
 }
