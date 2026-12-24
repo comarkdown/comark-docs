@@ -2,6 +2,7 @@ import { getAgentSiteUrl } from '#agent-discovery'
 import { createError, defineEventHandler, getQuery, getRequestHeader } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 import { joinURL } from 'ufo'
+import { content } from '../../content'
 
 /** A search query, not a document: anything larger is refused before it is buffered. */
 const MAX_QUERY_BODY = 16 * 1024
@@ -31,7 +32,7 @@ export default defineEventHandler(async (event) => {
   query = query.trim()
   if (!query) throw createError({ status: 400, statusText: 'Missing `q` parameter' })
 
-  const sections = await searchDocSections(await getProdContent(), query)
+  const sections = await searchDocSections(content, query)
   const siteUrl = getAgentSiteUrl(event)
   const results = sections.map((section) => {
     const heading = [...section.titles, section.title].filter(Boolean).join(' > ')

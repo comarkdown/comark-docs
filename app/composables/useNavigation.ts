@@ -1,5 +1,5 @@
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 import type { NavigationMenuItem } from '@nuxt/ui/components/NavigationMenu.vue'
 import { isNavGroupActive, segmentOf } from '../utils/navigation'
 import type { NavGroupTarget } from '../utils/navigation'

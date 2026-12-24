@@ -1,8 +1,7 @@
-// Nitro auto-imports, provided by hand: modules under `server/` are written against Nitro's globals, so
-// importing one directly in a test leaves those names undefined. Declaring the few the tests touch here beats
-// pulling in the whole Nuxt/Nitro harness for a handful of pure functions. `useRuntimeConfig` returns the shape
-// `modules/config/` seeds.
+// Outside a Nuxt build, `nuxt/server`'s `useRuntimeConfig()` is empty: it returns the shape `modules/config/` seeds instead.
+// `refCacheDriver` is a Nitro auto-import, provided by hand.
 import memoryDriver from 'unstorage/drivers/memory'
+import { vi } from 'vitest'
 
 export interface TestRuntimeConfig {
   docs: {
@@ -35,13 +34,9 @@ export function resetRuntimeConfig() {
 
 const globals = globalThis as Record<string, unknown>
 
-globals.useRuntimeConfig = () => runtimeConfig
-
-// Minimal stand-in for h3's `createError`: tests only assert that a throw happened and its status.
-globals.createError = (input: { statusCode?: number; statusMessage?: string; message?: string }) => {
-  const error = new Error(input.statusMessage || input.message || 'Error') as Error & { statusCode?: number }
-  error.statusCode = input.statusCode
-  return error
-}
+vi.mock('nuxt/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('nuxt/server')>()),
+  useRuntimeConfig: () => runtimeConfig,
+}))
 
 globals.refCacheDriver = () => memoryDriver()

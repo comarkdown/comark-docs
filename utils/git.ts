@@ -73,32 +73,3 @@ export function getGitEnv(): GitInfo | undefined {
 
   return { name, owner, url: `https://${provider || 'github'}.com/${owner}/${name}` }
 }
-
-/**
- * The last commit touching `dir`, or `undefined`.
- *
- * Unverified on purpose. CI clones shallowly, and when the last commit touching `dir` predates the
- * fetched window git answers with the shallow boundary commit rather than nothing — at depth 1,
- * that is HEAD for every path. Confirm the answer with {@link getTreeSha} before trusting it to
- * name a commit's content.
- */
-export function getLastCommit(cwd: string, dir: string): string | undefined {
-  const sha = git(['log', '-1', '--format=%H', '--', dir], cwd)
-  return sha && /^[0-9a-f]{40}$/.test(sha) ? sha : undefined
-}
-
-/** Tree object id of `<ref>:<dir>`, or `undefined` when the ref or the path is not in this checkout. */
-export function getTreeSha(cwd: string, ref: string, dir: string): string | undefined {
-  return git(['rev-parse', `${ref}:${dir}`], cwd)
-}
-
-/** Whether `ref` has a parent in this checkout. `false` at a shallow-clone boundary. */
-export function hasParent(cwd: string, ref: string): boolean {
-  return Boolean(git(['rev-parse', '--verify', `${ref}^`], cwd))
-}
-
-/** The commit checked out here, falling back to the CI-provided one. */
-export function headCommit(cwd: string): string | undefined {
-  const sha = git(['rev-parse', 'HEAD'], cwd) || process.env.VERCEL_GIT_COMMIT_SHA
-  return sha && /^[0-9a-f]{40}$/.test(sha) ? sha : undefined
-}

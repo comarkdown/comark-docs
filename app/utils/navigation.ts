@@ -1,4 +1,4 @@
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 import type { RouteLocationNormalized } from 'vue-router'
 
 /** Logical top-level segment of a path, ignoring the active version `base`. */
@@ -72,7 +72,7 @@ export function resolveRouteLayout(
   if (route.meta.layout === 'docs' || route.meta.layout === 'page') return route.meta.layout
   const layout = findNavigationLayout(navigation, path)
   const name = route.matched[0]?.name
-  if (!layout && (name === 'slug' || name === 'docs-pr' || name === 'docs-blob' || name === 'docs-tree')) return 'docs'
+  if (!layout && (name === 'slug' || name === 'docs-pull')) return 'docs'
   return layout
 }
 

@@ -1,8 +1,12 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { expectSelfContainedBundle } from '../server-bundle'
+
+/** Decode a content artifact: JSON, gzipped and base64-encoded when it starts with `H4sI`. */
+const readArtifact = ({ data }: { data: string }): unknown => JSON.parse(data.startsWith('H4sI') ? gunzipSync(Buffer.from(data, 'base64')).toString() : data)
 
 const outputDir = fileURLToPath(new URL('../../playground/.vercel/output/', import.meta.url))
 const functionsDir = join(outputDir, 'functions')
@@ -31,7 +35,6 @@ interface Route {
 
 interface PrerenderConfig {
   expiration: number | false
-  bypassToken?: string
 }
 
 const readJSON = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T
@@ -64,10 +67,10 @@ function filesIn(dir: string): string[] {
     .map((entry) => join(entry.parentPath, entry.name))
 }
 
-/** Nitro inlines each server asset as a raw chunk named after the asset, exporting its contents as a string. */
+/** Nitro inlines each server asset as a raw chunk named after the asset, exporting a content artifact as a string. */
 async function readRawAsset<T>(name: string): Promise<T> {
   const chunk = (await import(join(serverDir, 'chunks/raw', `${name}.mjs`))) as { default: string }
-  return JSON.parse(chunk.default) as T
+  return readArtifact(JSON.parse(chunk.default)) as T
 }
 
 describe('routing', () => {
@@ -95,42 +98,46 @@ describe('ISR', () => {
     ['/getting-started', TTL],
     ['/getting-started/introduction', TTL],
     ['/getting-started/introduction/_payload.json', TTL],
-    ['/tree/main/getting-started/introduction', TTL],
-    ['/pr/1/getting-started/introduction', TTL],
-    [`/blob/${SHA}/getting-started/introduction`, false],
-    [`/blob/${SHA}/getting-started/introduction/_payload.json`, false],
+    ['/pull/comark-docs/1/getting-started/introduction', TTL],
     ['/raw/getting-started/introduction.md', TTL],
     ['/llms.txt', TTL],
     ['/llms-full.txt', TTL],
     ['/sitemap.md', TTL],
+    ['/sitemap.xml', TTL],
     ['/rss.xml', TTL],
     ['/openapi.json', TTL],
     ['/.well-known/skills/index.json', false],
-    [`/api/content/blob/${SHA}/manifest.json`, false],
-    [`/api/content/blob/${SHA}/snapshot/default.json`, false],
+    // Nuxt Content's Vercel preset: search follows a redirect to the production commit's artifacts.
+    [`/__nuxt_content/at/${SHA}/manifest/default.json`, false],
+    [`/__nuxt_content/at/${SHA}/snapshot/default.json`, false],
     ['/api/code-explorer/comarkdown/comark-docs/README.md.json', TTL],
   ])('%s is cached with an expiration of %s', (path, expiration) => {
     expect(resolveFunction(path)?.expiration).toBe(expiration)
   })
 
-  // Answers that must reflect the request: the webhook, the assistant stream, MCP and the pinned head commit.
-  it.each(['/api/revalidate', '/api/assistant', '/api/content/head', '/mcp'])('%s is not cached', (path) => {
+  // Answers that must reflect the request: the webhook, the assistant stream, MCP, and the content at the commit served.
+  it.each([
+    '/api/revalidate',
+    '/api/assistant',
+    '/api/content/pull/comark-docs/1/snapshot/default.json',
+    '/__nuxt_content/navigation',
+    // The redirect to the served commit moves on every push.
+    '/__nuxt_content/manifest.json',
+    '/__nuxt_content/snapshot/default.json',
+    '/mcp',
+    `/blob/${SHA}/getting-started/introduction`,
+  ])('%s is not cached', (path) => {
     const resolved = resolveFunction(path)
     expect(resolved?.dest).toBeDefined()
     expect(resolved?.expiration).toBeUndefined()
   })
+})
 
-  // The push webhook purges pages with it, without one content updates wait for the TTL.
-  it('gives every ISR function the same bypass token', () => {
-    const configs = filesIn(functionsDir)
-      .filter((file) => file.endsWith('.prerender-config.json'))
-      .map((file) => ({ file: relative(functionsDir, file), ...readJSON<PrerenderConfig>(file) }))
-
-    expect(configs.length).toBeGreaterThan(0)
-    // File names only: the token itself must not reach the logs.
-    expect(configs.filter((config) => !config.bypassToken).map((config) => config.file), 'build with `VERCEL_BYPASS_TOKEN` set').toEqual([])
-    expect(new Set(configs.map((config) => config.bypassToken)).size).toBe(1)
-  })
+// An unversioned file from the build would shadow the redirect to the commit the server serves.
+it('publishes the build commit only under at/<sha>', () => {
+  const published = readdirSync(join(outputDir, 'static/__nuxt_content'))
+  expect(published).toEqual(['at'])
+  expect(readdirSync(join(outputDir, 'static/__nuxt_content/at'))).toEqual([expect.stringMatching(/^[0-9a-f]{40}$/)])
 })
 
 describe('server function', () => {

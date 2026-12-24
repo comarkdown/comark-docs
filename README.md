@@ -9,8 +9,8 @@ Content lives as Markdown in your repo and is served **at request time** — par
 ## Features
 
 - **Instant production content** — GitHub-sourced content pinned to a commit SHA, ISR-cached HTML, revalidated on push by a GitHub webhook (`/api/revalidate`).
-- **Versioned previews** — any branch (`/tree/:branch`) or commit (`/blob/:sha`) can be previewed through versioned URLs.
-- Docs UI built with [Nuxt UI](https://ui.nuxt.com): sidebar navigation, search (`⌘K`), TOC, prev/next links, version history panel.
+- **Pull request previews** — any pull request against the content renders at `/pull/:repo/:number`.
+- Docs UI built with [Nuxt UI](https://ui.nuxt.com): sidebar navigation, search (`⌘K`), TOC, prev/next links.
 - SEO out of the box: sitemap, robots, canonical URLs, OG images (Satori), JSON-LD, RSS.
 - Markdown for agents through [nuxt-agent-discovery](https://github.com/benjamincanac/nuxt-agent-discovery): content negotiation on every documentation page, raw markdown mirrors (`/raw/**`), `llms.txt` / `llms-full.txt`, `sitemap.md`, `/openapi.json`, `/.well-known/api-catalog`, an MCP server (`/mcp`) with its server card, Agent Skills discovery (`/.well-known/skills/`).
 - [Search for agents](https://blog.cloudflare.com/search-for-agents/): `/.well-known/search?q=` (or the HTTP `QUERY` method) returns ranked sections as Markdown, advertised by `agent:*` meta tags on every page.
@@ -41,7 +41,7 @@ From there, the docs cover everything:
 - [Installation](https://docs-template.comark.dev/getting-started/installation)
 - [Configuration](https://docs-template.comark.dev/getting-started/configuration) — branding via `app.config.ts`, `comarkDocs` options, environment variables
 - [Writing pages](https://docs-template.comark.dev/writing/pages), [components](https://docs-template.comark.dev/writing/components) and the [landing page](https://docs-template.comark.dev/writing/landing-page)
-- [Architecture](https://docs-template.comark.dev/concepts/architecture) and [versioned previews](https://docs-template.comark.dev/concepts/versioned-previews)
+- [Architecture](https://docs-template.comark.dev/concepts/architecture) and [pull request previews](https://docs-template.comark.dev/concepts/versioned-previews)
 - [Deploying on Vercel](https://docs-template.comark.dev/deployment/vercel) — webhook, Ignored Build Step, content rollback
 
 ## Linting content
@@ -79,7 +79,6 @@ Each skill is a directory with a `SKILL.md` whose frontmatter includes a `descri
 | --- | --- |
 | `⌘K` | Search |
 | `d` | Toggle dark mode |
-| `g` `h` | Toggle the version-history panel |
 
 ## Notes for layer development
 

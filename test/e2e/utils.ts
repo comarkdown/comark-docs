@@ -24,6 +24,12 @@ export function request(path: string, init: RequestInit = {}): Promise<Response>
   return fetch(new URL(path, baseURL), { ...init, headers })
 }
 
+/** The commit production search loads: `/__nuxt_content/snapshot/default.json` redirects to `at/<sha>/…`. */
+export async function servedCommit(): Promise<string | undefined> {
+  const response = await request('/__nuxt_content/snapshot/default.json', { redirect: 'manual' })
+  return response.headers.get('location')?.match(/(?:^|\/)at\/([0-9a-f]{40})\//)?.[1]
+}
+
 /** Fetches a site path once: use it for expected errors, which the server logs on every request. */
 export function fetchPath(path: string, headers?: HeadersInit): Promise<Response> {
   return request(path, { headers })

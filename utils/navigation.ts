@@ -1,4 +1,4 @@
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 
 /**
  * First leaf page under the navigation node at `path`, if `path` is a section (directory) node.

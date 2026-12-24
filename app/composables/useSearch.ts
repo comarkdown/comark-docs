@@ -1,92 +1,32 @@
-import type { SearchOptions, SearchResult } from 'comark-content'
-
-type SearchStatus = 'idle' | 'loading' | 'ready' | 'error'
-
-const status = ref<SearchStatus>('idle')
+import type { SearchOptions, SearchResult } from '@nuxt/content'
 
 /**
- * Hydration logging switch: `?debug=search`
- */
-function searchDebug(): boolean {
-  if (!import.meta.client) return false
-  return new URLSearchParams(location.search).get('debug') === 'search'
-}
-
-/**
- * Client-side full-text search over the active route's content (sqlite-wasm FTS5)
- * Hydrated from the per-commit snapshot artifacts.
+ * Full-text search over the active route's content, in Nuxt Content's worker (sqlite-wasm FTS5).
+ * Production loads `/__nuxt_content/snapshot/default.json`, which redirects to the commit the server serves.
+ * A pull request loads its preview endpoint, which follows its pushes.
  */
 export function useSearch() {
   const content = useDocsContent()
-  const sha = inject<Ref<string | null | undefined>>('sha', ref(null))
+  const worker = useNuxtContentWorker({ basePath: () => (content.value.mode === 'pull' ? content.value.apiBase : undefined) })
 
-  /** What to hydrate from, or `null` when this route has nothing searchable (yet). */
-  const target = computed(() => {
-    const isPreview = content.value.mode !== 'prod'
-    if (sha.value) return {
-      sha: sha.value,
-      isPreview,
-      apiBase: `/api/content/blob/${sha.value}`
-    }
-
-    // Prod in dev mode
-    if (!isPreview && import.meta.dev) return {
-      sha: null,
-      isPreview,
-      apiBase: '/api/content'
-    }
-
-    return null
-  })
-
-  /**
-   * Load the database for the current target.
-   * No-ops if the target is unchanged.
-   */
-  async function warmup(): Promise<void> {
-    // Not resolved yet — the `watch` below re-runs this once `sha` lands.
-    if (sha.value === undefined) return
-
-    const current = target.value
-
-    if (!current) {
-      if (content.value.mode === 'prod' && !import.meta.dev) {
-        console.error('[search] prod route resolved no commit pin — search hidden')
-      }
-      return
-    }
-
-    status.value = 'loading'
-    try {
-      const debug = searchDebug()
-      if (debug) console.info(`[search] warmup from ${current.apiBase} (sha ${current.sha ?? 'unpinned'})`)
-
-      await warmupSearch({
-        apiBase: current.apiBase,
-        sha: current.sha,
-        isPreview: current.isPreview,
-        origin: location.origin,
-        debug,
-      })
-      status.value = 'ready'
-    } catch (error) {
-      status.value = 'error'
-      console.error('[search] could not load the search database', error)
-    }
+  function warmup() {
+    worker.warmup().catch((error) => console.error('[search] could not load the search database', error))
   }
 
   if (import.meta.client) {
     onNuxtReady(warmup)
-    watch(() => target.value && `${target.value.isPreview}:${target.value.sha}`, warmup)
   }
 
   async function search(query: string, opts?: SearchOptions): Promise<SearchResult[]> {
-    return prefixSearchResults(await searchContent(query, opts), content.value.routeBase)
+    return prefixSearchResults(
+      await worker.search(query, { limit: 25, snippet: { columns: ['content'] }, ...opts }),
+      content.value.routeBase,
+    )
   }
 
   return {
     search,
-    status: readonly(status),
+    status: worker.status,
     warmup,
   }
 }

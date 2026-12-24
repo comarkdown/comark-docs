@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { authorizePreviewSha, resolvePullPreviewSha } from '../server/utils/github'
+import { fetchPullChanges, resolvePullPreviewSha } from '../server/utils/github'
 
 /**
- * GitHub shares git objects across the fork network: once a fork opens a PR against the content repo,
- * its head commit is fetchable through the *upstream* repo API — so `/blob/:sha` rendering any
- * well-formed SHA would render any fork's markdown on this domain. These tests pin the authorization
- * rule: same-repo PRs and upstream-history commits pass, fork PRs only with the `preview:enabled` label.
+ * GitHub shares git objects across the fork network, so any fork's PR could render on this domain.
+ * These tests pin the authorization rule: same-repo PRs pass, fork PRs only with the `preview:enabled` label.
  */
 
 afterEach(() => {
@@ -15,14 +13,10 @@ afterEach(() => {
 const REPO = 'comarkdown/comark-docs'
 
 interface MockRoutes {
-  /** `commits/:sha` lookup result (also resolves short SHAs). */
-  commit?: { sha: string } | Error
-  /** `commits/:sha/pulls` result. */
-  pulls?: Array<{ number: number; head?: { sha?: string; repo?: { full_name?: string } | null }; labels?: Array<{ name?: string }> }> | Error
-  /** `compare/:base...:sha` result. */
-  compare?: { status: string } | Error
   /** `pulls/:number` result. */
-  pull?: { number: number; head?: { sha?: string; repo?: { full_name?: string } | null }; labels?: Array<{ name?: string }> } | Error
+  pull?: { number: number; title?: string; html_url?: string; base?: { sha: string }; head?: { sha?: string; repo?: { full_name?: string } | null }; labels?: Array<{ name?: string }> } | Error
+  /** `compare/:base...:head` result. */
+  compare?: { merge_base_commit: { sha: string }; files: Array<{ filename: string; status: string; previous_filename?: string }> }
 }
 
 function notFound(): Error {
@@ -39,9 +33,7 @@ function stubGitHub(routes: MockRoutes) {
       if (result === undefined) throw new Error(`Unmocked GitHub call: ${url}`)
       return result
     }
-    if (url.includes('/compare/')) return respond(routes.compare)
-    if (/\/commits\/[^/]+\/pulls$/.test(url)) return respond(routes.pulls)
-    if (url.includes(`/repos/${REPO}/commits/`)) return respond(routes.commit)
+    if (url.includes(`/repos/${REPO}/compare/`)) return respond(routes.compare)
     if (url.includes(`/repos/${REPO}/pulls/`)) return respond(routes.pull)
     throw new Error(`Unmocked GitHub call: ${url}`)
   })
@@ -49,106 +41,11 @@ function stubGitHub(routes: MockRoutes) {
   return fetch
 }
 
-// The decision cache is module-level and shared across tests: every test uses its own SHA/PR number.
+// The decision cache is module-level and shared across tests: every test uses its own PR number.
 let unique = 0
 function sha(): string {
   return `${(unique++).toString(16).padStart(4, '0')}a9c1e8b7d6a5f4e3c2b1a0f9e8d7c6b5a4938`.slice(0, 40)
 }
-
-describe('authorizePreviewSha', () => {
-  it('allows a commit vouched for by a same-repo PR', async () => {
-    const commit = sha()
-    stubGitHub({
-      commit: { sha: commit },
-      pulls: [{ number: 1, head: { sha: commit, repo: { full_name: REPO } } }],
-    })
-    await expect(authorizePreviewSha(commit)).resolves.toBe(commit)
-  })
-
-  it('rejects a fork PR commit without the preview label', async () => {
-    const commit = sha()
-    stubGitHub({
-      commit: { sha: commit },
-      pulls: [{ number: 2, head: { sha: commit, repo: { full_name: 'attacker/comark-docs' } }, labels: [] }],
-      compare: { status: 'diverged' },
-    })
-    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ statusCode: 404 })
-  })
-
-  it('allows a fork PR commit once a maintainer adds the preview label', async () => {
-    const commit = sha()
-    stubGitHub({
-      commit: { sha: commit },
-      pulls: [
-        {
-          number: 3,
-          head: { sha: commit, repo: { full_name: 'contributor/comark-docs' } },
-          labels: [{ name: 'preview:enabled' }],
-        },
-      ],
-    })
-    await expect(authorizePreviewSha(commit)).resolves.toBe(commit)
-  })
-
-  it('allows a commit in the production branch history (version-history links)', async () => {
-    const commit = sha()
-    stubGitHub({
-      commit: { sha: commit },
-      pulls: [],
-      compare: { status: 'behind' },
-    })
-    await expect(authorizePreviewSha(commit)).resolves.toBe(commit)
-  })
-
-  it('rejects a commit outside upstream history with no vouching PR', async () => {
-    const commit = sha()
-    stubGitHub({
-      commit: { sha: commit },
-      pulls: [],
-      compare: notFound(),
-    })
-    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ statusCode: 404 })
-  })
-
-  it('rejects an unknown commit without further API calls', async () => {
-    const commit = sha()
-    const fetch = stubGitHub({ commit: notFound() })
-    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ statusCode: 404 })
-    expect(fetch).toHaveBeenCalledTimes(1)
-  })
-
-  it('resolves short SHAs to the full commit, so one commit pins one content instance', async () => {
-    const commit = sha()
-    stubGitHub({
-      commit: { sha: commit },
-      pulls: [{ number: 4, head: { sha: commit, repo: { full_name: REPO } } }],
-    })
-    await expect(authorizePreviewSha(commit.slice(0, 7))).resolves.toBe(commit)
-  })
-
-  it('caches denials so repeated probes cost no GitHub calls', async () => {
-    const commit = sha()
-    const fetch = stubGitHub({ commit: notFound() })
-    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ statusCode: 404 })
-    await expect(authorizePreviewSha(commit)).rejects.toMatchObject({ statusCode: 404 })
-    expect(fetch).toHaveBeenCalledTimes(1)
-  })
-
-  it('does not cache retryable failures (rate limits, 5xx)', async () => {
-    const commit = sha()
-    const rateLimited = new Error('rate limited') as Error & { statusCode: number }
-    rateLimited.statusCode = 403
-    const fetch = stubGitHub({ commit: rateLimited })
-    await expect(authorizePreviewSha(commit)).rejects.toThrow('rate limited')
-
-    stubGitHub({
-      commit: { sha: commit },
-      pulls: [{ number: 5, head: { sha: commit, repo: { full_name: REPO } } }],
-    })
-    await expect(authorizePreviewSha(commit)).resolves.toBe(commit)
-    expect(fetch).toHaveBeenCalledTimes(1)
-  })
-})
 
 describe('resolvePullPreviewSha', () => {
   let prNumber = 1000
@@ -165,7 +62,7 @@ describe('resolvePullPreviewSha', () => {
     stubGitHub({
       pull: { number, head: { sha: sha(), repo: { full_name: 'attacker/comark-docs' } }, labels: [] },
     })
-    await expect(resolvePullPreviewSha(number)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(resolvePullPreviewSha(number)).rejects.toMatchObject({ status: 404 })
   })
 
   it('resolves a fork PR once it carries the preview label', async () => {
@@ -184,6 +81,43 @@ describe('resolvePullPreviewSha', () => {
   it('rejects an unknown PR number', async () => {
     const number = prNumber++
     stubGitHub({ pull: notFound() })
-    await expect(resolvePullPreviewSha(number)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(resolvePullPreviewSha(number)).rejects.toMatchObject({ status: 404 })
+  })
+})
+
+describe('fetchPullChanges', () => {
+  it('reads the files of the authorized commit against the merge base, a rename counting as a removal and an addition', async () => {
+    const fetch = stubGitHub({
+      pull: { number: 9000, title: 'docs: rework intro', html_url: `https://github.com/${REPO}/pull/9000`, base: { sha: 'base1' } },
+      compare: {
+        merge_base_commit: { sha: 'merge1' },
+        files: [
+          { filename: 'content/new.md', status: 'added' },
+          { filename: 'content/index.md', status: 'modified' },
+          { filename: 'content/old.md', status: 'removed' },
+          { filename: 'content/moved.md', status: 'renamed', previous_filename: 'content/before.md' },
+        ],
+      },
+    })
+    const expected = {
+      title: 'docs: rework intro',
+      url: `https://github.com/${REPO}/pull/9000`,
+      base: 'merge1',
+      files: [
+        { path: 'content/new.md', removed: false },
+        { path: 'content/index.md', removed: false },
+        { path: 'content/old.md', removed: true },
+        { path: 'content/moved.md', removed: false },
+        { path: 'content/before.md', removed: true },
+      ],
+    }
+    await expect(fetchPullChanges(9000, 'head1')).resolves.toEqual(expected)
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/compare/base1...head1'), expect.anything())
+
+    // Cached per commit: the banner loads on every preview page, and a push moves the head.
+    await fetchPullChanges(9000, 'head1')
+    expect(fetch).toHaveBeenCalledTimes(2)
+    await fetchPullChanges(9000, 'head2')
+    expect(fetch).toHaveBeenCalledTimes(4)
   })
 })

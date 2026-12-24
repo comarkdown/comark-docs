@@ -4,10 +4,8 @@
 // next to a `comark-lint.config.ts` that re-exports it: `export { default } from 'comark-docs/lint.mjs'`.
 // Plain JavaScript, since Node won't strip types from a file in node_modules.
 import { readdirSync } from 'node:fs'
-import { basename, dirname } from 'node:path'
+import { basename, dirname, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createContent } from 'comark-content'
-import fs from 'comark-content/sources/fs'
 import emoji from 'comark/plugins/emoji'
 
 const kebab = (/** @type {string} */ name) => name.replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase())
@@ -29,10 +27,20 @@ const components = [
   ...componentsIn(fileURLToPath(new URL('app/components/content', import.meta.url))),
 ]
 
-// Each page's URL, mapped to its file the way comark-content derives the URL from it.
+/** One path segment of a page URL, by comark-content's rule (`utils/path.ts`), which no package exports. */
+const urlPart = (/** @type {string} */ name) => (/^\d+(?:\.\d+)*(?:\.x)?$/.test(name)
+  ? name
+  : name.replace(/(\d+\.)?(.*)/, '$2').replace(/^index(\.draft)?$/, '').replace(/\.draft$/, ''))
+  .normalize()
+  .replace(/[^\p{L}\p{N}\p{M}\s$*_+~.()'"!\-:@]+/gu, '')
+  .replace(/^[\s-]+|[\s-]+$/g, '')
+  .replace(/[\s-]+/g, '-')
+
+// Each page's URL, mapped to its file.
 const pages = new Map()
-for (const item of await createContent({ source: fs('content') }).list()) {
-  pages.set(item.path, `content/${item.meta.stem}${item.meta.extension}`)
+for (const file of readdirSync('content', { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.md'))) {
+  const path = file.slice(0, -3).split(sep).map(urlPart).filter(Boolean).join('/')
+  pages.set(`/${path}`, `content/${file.split(sep).join('/')}`)
 }
 
 /** @type {import('comark-linter').Config} */

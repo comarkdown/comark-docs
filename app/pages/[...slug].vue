@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { joinURL } from 'ufo'
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 import { Mermaid } from '@comark/plugin-beautiful-mermaid/vue'
 import * as prose from '@nuxt/ui/components/prose'
 
@@ -23,7 +23,8 @@ const layout = inject<Ref<NavigationLayout>>('layout')
 const { data: page } = await useAsyncData(`${content.value.routeBase}:${content.value.path}`, () =>
   content.value.client.get(content.value.path)
 )
-if (!page.value) {
+// `.navigation.yml` files also resolve by path.
+if (page.value?.meta.extension !== '.md') {
   // A directory without an index page (e.g. /getting-started) redirects to its first page.
   const firstLeaf = findFirstLeaf(navigation?.value, prefixLink(content.value.path, content.value.routeBase))
   if (firstLeaf) {
@@ -52,7 +53,7 @@ const title = computed(() => fm.value.seo?.title || fm.value.title)
 const description = computed(() => fm.value.seo?.description || fm.value.description)
 
 const site = useSiteConfig()
-// Previews (/tree, /blob) canonicalize to the production URL.
+// Pull request previews canonicalize to the production URL.
 const canonicalUrl = computed(() => joinURL(site.url, content.value.path))
 // The page's markdown twin, so an agent reading the HTML finds it without negotiating again.
 // Previews have no twin of their own, so this follows the canonical to production.

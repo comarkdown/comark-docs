@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ContentFile } from 'comark-content'
+import type { ContentFile } from '@nuxt/content'
 import { useClipboard } from '@vueuse/core'
 import type { PageLink } from '@nuxt/ui'
 
@@ -31,11 +31,11 @@ const links = computed(() => [
         {
           icon: 'i-simple-icons-github',
           label: 'Edit this page on GitHub',
-          to: `${githubUrl.value}/edit/${content.value.mode === 'tree' ? content.value.ref : github?.branch || 'main'}/${github?.contentDir || 'content'}/${props.page.meta.stem}${props.page.meta.extension}`,
+          to: `${githubUrl.value}/edit/${github?.branch || 'main'}/${github?.contentDir || 'content'}/${props.page.meta.stem}${props.page.meta.extension}`,
           target: '_blank',
-          // /blob/ pins a commit and /pr/ may come from a fork branch this site can't link an editor to.
-          disabled: ['blob', 'pr'].includes(content.value.mode),
-          class: ['blob', 'pr'].includes(content.value.mode) ? disabledLinkClass : undefined,
+          // A pull request may come from a fork branch this site can't link an editor to.
+          disabled: content.value.mode === 'pull',
+          class: content.value.mode === 'pull' ? disabledLinkClass : undefined,
         },
         {
           icon: 'i-lucide-star',

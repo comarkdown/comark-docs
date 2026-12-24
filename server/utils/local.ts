@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import type { Source } from 'comark-content'
+import type { Source } from '@nuxt/content'
+import { createError, useRuntimeConfig } from 'nuxt/server'
 
 const exec = promisify(execFile)
 /** Root of the git repository holding the content (resolved at build time by modules/config/). */
@@ -10,9 +11,8 @@ function repoRoot(): string {
 const MAX_BUFFER = 64 * 1024 * 1024
 
 /**
- * Resolve a preview ref to a commit without a local checkout: in dev `/tree/:branch` usually names a
- * branch that exists only on origin, where bare `git show <branch>:file` fails. The final bare-ref
- * candidate is what makes a `/blob/:sha` commit SHA work.
+ * Resolve a ref to a commit in the local repository: a local or `origin` branch, or else the ref itself,
+ * such as the head commit of a `/pull/:repo/:number` preview.
  *
  * `--end-of-options` is load-bearing — a ref beginning with `-` would otherwise parse as an option,
  * and `git show` accepts diff options including `--output=<file>`. Don't swap it for `--`:
@@ -35,14 +35,14 @@ export async function resolveGitRef(ref: string): Promise<string> {
     }
   }
 
-  throw createError({ statusCode: 404, statusMessage: `Git ref not found locally or on origin: ${ref}` })
+  throw createError({ status: 404, statusText: `Git ref not found locally or on origin: ${ref}` })
 }
 
 // `ref` comes from a URL: `parseRef` validates it at the route boundary, re-checked here before argv.
 /** A comark Source reading content from the local git repo at a ref. */
 export function gitLocalSource(ref: string, dir: string): Source {
   if (!parseRef(ref)) {
-    throw createError({ statusCode: 400, statusMessage: `Invalid git ref: ${ref}` })
+    throw createError({ status: 400, statusText: `Invalid git ref: ${ref}` })
   }
   const prefix = `${dir.replace(/\/$/, '')}/`
 
@@ -95,18 +95,5 @@ export async function gitLocalFileHistory(repoPath: string, limit = 5, rev = 'HE
   } catch (error) {
     console.error(`[history] git log failed for ${rev}:${repoPath}`, error)
     return []
-  }
-}
-
-/** The repo's default branch name, dev-only (mirrors `defaultBranchRef` from the GitHub API). */
-export async function gitLocalDefaultBranch(): Promise<string> {
-  try {
-    const { stdout } = await exec('git', ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], {
-      cwd: repoRoot(),
-      maxBuffer: MAX_BUFFER,
-    })
-    return stdout.trim().replace(/^origin\//, '') || 'main'
-  } catch {
-    return 'main'
   }
 }

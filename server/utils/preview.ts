@@ -1,45 +1,24 @@
-import type { DocsContent } from './content'
+import { createRefRegistry } from '@nuxt/content/server'
+import { getRouterParam, type RequestEvent } from 'nuxt/server'
+import { content } from '../content'
 
-// Preview instances for `/blob/:sha`, `/tree/:branch` and `/pr/:number`.
-const previews = new Map<string, DocsContent>()
+// `/pull/:repo/:number` preview instances, kept warm across requests on a Fluid instance.
+// The 8 most recently used stay, so a long-lived function doesn't keep every previewed commit in memory.
+const previews = createRefRegistry(content)
 
-const MAX_PREVIEW_INSTANCES = 8
-
-function getPreviewContent(sha: string): DocsContent {
-  const existing = previews.get(sha)
-  if (existing) {
-    previews.delete(sha)
-    previews.set(sha, existing)
-    return existing
-  }
-
-  const instance = contentAt(sha)
-  previews.set(sha, instance)
-
-  while (previews.size > MAX_PREVIEW_INSTANCES) {
-    const oldest = previews.keys().next()
-    if (oldest.done) break
-    const evicted = previews.get(oldest.value)
-    previews.delete(oldest.value)
-    void evicted?.dispose().catch(() => {})
-  }
-
-  return instance
+/** The instance pinned to `sha`, or the live one when it serves `sha`. */
+export async function contentAt(sha: string) {
+  const served = (await content.manifest()).ref
+  return served === sha ? content : previews.get(sha)!
 }
 
 /**
  * Serve a preview request through the instance pinned to `sha`.
  */
-export async function servePreview(event: Parameters<typeof toWebRequest>[0], sha: string, segment: string) {
-  const request = toWebRequest(event)
-  const url = new URL(request.url)
-  url.pathname = url.pathname.replace(segment, '')
-  const rewritten = new Request(url, request)
+export async function servePreview(event: RequestEvent, sha: string) {
+  // The content handler answers under `/__nuxt_content`; `path` is the route's `[...path]`, still percent-encoded.
+  const url = new URL(event.req.url)
+  url.pathname = `/__nuxt_content/${getRouterParam(event, 'path')}`
 
-  if (!getHeadSha() || sha === getHeadSha()) {
-    const instance = await getProdContent()
-    // Recheck after promise resolves.
-    if (sha === getHeadSha()) return instance.handler(rewritten)
-  }
-  return getPreviewContent(sha).handler(rewritten)
+  return (await contentAt(sha)).handler(new Request(url, event.req))
 }
