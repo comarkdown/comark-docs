@@ -58,7 +58,7 @@ export async function shutdownLocalTracer(): Promise<void> {
   await localProvider?.shutdown()
 }
 
-/** Tracer for comarkContent — local OTLP in dev, Vercel OTel in production. */
+/** Tracer for the Content instance — local OTLP in dev, Vercel OTel in production. */
 export function contentTracer(): Tracer | undefined {
   if (import.meta.dev) {
     if (!localTraceEnabled()) return undefined
