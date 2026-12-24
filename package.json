@@ -65,7 +65,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "@sqlite.org/sqlite-wasm": "3.53.4-build2",
     "@vercel/analytics": "^2.0.1",
-    "@vercel/functions": "^3.11.3",
+    "@vercel/functions": "^4.0.8",
     "@vercel/global-config": "^1.5.1",
     "@vercel/otel": "^2.3.0",
     "@vercel/speed-insights": "^2.1.0",
